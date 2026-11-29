@@ -6,7 +6,7 @@
 var LEGACY_KEY = 'sbs.data.v1', DRAFT_KEY = 'sbs.draft.v1';
 var CLOUD = !!(window.SBS_CONFIG && window.SBS_CONFIG.url && window.supabase && window.supabase.createClient);
 var KEY = CLOUD ? 'sbs.cloud.v1' : LEGACY_KEY;
-var VERSION = '2.9.2';
+var VERSION = '2.9.3';
 var SLOTS = ['5–6 pm', '6–7 pm', '7–8 pm', '8–9 pm', '9–10 pm', '10–11 pm'];
 var SOURCES = [['whatsapp', 'WhatsApp'], ['instagram', 'Instagram'], ['website', 'Website'], ['phone', 'Phone call'], ['market', 'Market'], ['other', 'Other']];
 var STATUS = { pending: 'To confirm', confirmed: 'Confirmed', ready: 'Ready', delivered: 'Delivered', cancelled: 'Cancelled' };
@@ -1238,7 +1238,7 @@ function viewOfferEdit(id) {
 }
 /* ---------- Planner: events, meetings and reminders for the business ----------
    Kept with the other shared settings, so every device sees the same list. */
-var PLAN_KINDS = ['Event', 'Meeting', 'Reminder', 'Other'];
+var PLAN_KINDS = ['Event', 'Market', 'Meeting', 'Reminder', 'Other'];
 var REMIND = [['week', 'A week before', 7], ['day', 'A day before', 1], ['on', 'On the day', 0]];
 function savePlanner() { save(); saveSetting('planner', db.planner); }
 function remindText(r) { var a = REMIND.filter(function (x) { return r && r[x[0]]; }).map(function (x) { return x[1].toLowerCase(); }); return a.length ? 'Remind: ' + a.join(', ') : 'No reminder'; }
@@ -1268,9 +1268,9 @@ function viewPlanner() {
       return '<div class="plan-row' + (g[0] === 'Done or past' ? ' past' : '') + '">' + (r.id ? '<button class="tick" data-act="planDone" data-id="' + r.id + '" aria-pressed="' + r.done + '" aria-label="' + (r.done ? 'Mark not done' : 'Mark done') + ': ' + esc(r.title) + '">' + (r.done ? I.check : '') + '</button>' : '<span class="tick ghost" aria-hidden="true"></span>') +
         '<a class="grow" href="' + r.href + '"><b>' + esc(r.title) + '</b><span>' + esc([r.date && g[0] !== 'Today' && g[0] !== 'Tomorrow' ? fmtDate(r.date, true) : '', r.sub].filter(Boolean).join(' · ') || 'No details') + '</span>' + (r.rem ? '<span class="rem">' + esc(r.rem) + '</span>' : '') + '</a><span class="pill plan-k k-' + r.kind.toLowerCase() + '">' + r.kind + '</span></div>'; }).join('') + '</section>';
   }).join('');
-  var chips = ['All', 'Events', 'Meetings', 'Reminders', 'Other', 'Orders'].map(function (c) { return '<button class="chip" data-act="planFilter" data-v="' + c + '" aria-pressed="' + (c === f) + '">' + c + '</button>'; }).join('');
+  var chips = ['All', 'Events', 'Markets', 'Meetings', 'Reminders', 'Other', 'Orders'].map(function (c) { return '<button class="chip" data-act="planFilter" data-v="' + c + '" aria-pressed="' + (c === f) + '">' + c + '</button>'; }).join('');
   var prefs = REMIND.map(function (x) { return '<button type="button" class="chip" data-act="planPref" data-v="' + x[0] + '" aria-pressed="' + !!db.planPrefs[x[0]] + '">' + x[1] + '</button>'; }).join('');
-  return '<header class="top hero"><div class="top-inner"><div class="top-row"><img class="logo" src="logo.jpg" alt="" width="44" height="44"><div class="brand grow"><b>Planner</b><small>Events, meetings and reminders</small></div><a class="icon-btn solid" href="#/plan/new" data-act="planNew" aria-label="Add to planner">' + I.plus + '</a></div><div class="chips" role="group" aria-label="Show">' + chips + '</div></div></header>' +
+  return '<header class="top hero"><div class="top-inner"><div class="top-row"><img class="logo" src="logo.jpg" alt="" width="44" height="44"><div class="brand grow"><b>Planner</b><small>Markets, events, meetings and reminders</small></div><a class="icon-btn solid" href="#/plan/new" data-act="planNew" aria-label="Add to planner">' + I.plus + '</a></div><div class="chips" role="group" aria-label="Show">' + chips + '</div></div></header>' +
     '<main>' + dueCard() + (html || '<div class="empty">' + I.plan + '<b>Nothing planned yet</b><p>Add a meeting, an event or a reminder so you don’t forget it.</p><a class="btn" href="#/plan/new" data-act="planNew">' + I.plus + 'Add to planner</a></div>') +
     '<div class="section-title">Order reminders</div><section class="card" style="display:flex;flex-direction:column;gap:10px"><div class="wrap-chips" role="group" aria-label="Remind me about confirmed orders">' + prefs + '</div><p class="hint" style="margin:0">Confirmed orders show under “Reminders for today” at these times. Phone notifications come once Google Calendar is connected.</p></section>' +
     '</main>' + tabsHtml('planner');
@@ -1285,9 +1285,9 @@ function viewPlanEdit(id) {
   return topBack(e ? 'Edit ' + v.kind.toLowerCase() : 'Add to planner', 'Planner') +
     '<main class="has-bar"><form class="card" style="display:flex;flex-direction:column;gap:14px" onsubmit="return false">' +
     '<div class="field"><span class="label">Type</span><div class="toggle four" role="group" aria-label="Type">' + kinds + '</div></div>' +
-    '<div class="field"><label for="plTitle">' + (v.kind === 'Reminder' ? 'Remind me to' : 'Title') + '</label><input class="input" id="plTitle" data-pl="title" value="' + esc(v.title) + '" placeholder="' + (v.kind === 'Meeting' ? 'e.g. Meet packaging supplier' : v.kind === 'Reminder' ? 'e.g. Order cake boxes' : 'e.g. Christmas market set-up') + '"' + (e ? '' : ' data-autofocus') + '></div>' +
+    '<div class="field"><label for="plTitle">' + (v.kind === 'Reminder' ? 'Remind me to' : 'Title') + '</label><input class="input" id="plTitle" data-pl="title" value="' + esc(v.title) + '" placeholder="' + (v.kind === 'Meeting' ? 'e.g. Meet packaging supplier' : v.kind === 'Reminder' ? 'e.g. Order cake boxes' : v.kind === 'Market' ? 'e.g. Sunday market stall' : 'e.g. Christmas market set-up') + '"' + (e ? '' : ' data-autofocus') + '></div>' +
     '<div class="grid2"><div class="field"><label for="plDate">Date</label><input class="input" id="plDate" type="date" data-pl="date" value="' + esc(v.date) + '"></div><div class="field"><label for="plTime">Time <small>(optional)</small></label><input class="input" id="plTime" type="time" data-pl="time" value="' + esc(v.time) + '"></div></div>' +
-    (v.kind === 'Reminder' ? '' : '<div class="field"><label for="plPlace">Place <small>(optional)</small></label><input class="input" id="plPlace" data-pl="place" value="' + esc(v.place) + '" placeholder="e.g. Temple Bar, or a video call"></div>') +
+    (v.kind === 'Reminder' ? '' : '<div class="field"><label for="plPlace">Place <small>(optional)</small></label><input class="input" id="plPlace" data-pl="place" value="' + esc(v.place) + '" placeholder="' + (v.kind === 'Market' ? 'e.g. Marlay Park, Dublin 16' : 'e.g. Temple Bar, or a video call') + '"></div>') +
     '<div class="field"><label for="plNotes">Notes <small>(optional)</small></label><textarea class="input" id="plNotes" data-pl="notes" placeholder="Anything to remember">' + esc(v.notes) + '</textarea></div>' +
     '<div class="field"><span class="label">Remind me</span><div class="wrap-chips" role="group" aria-label="Remind me">' + rem + '</div><span class="hint">It shows under “Reminders for today” in the Planner on those days.</span></div>' +
     '</form>' + (e ? '<button class="btn danger block" data-act="planDelete" data-id="' + e.id + '">Delete</button>' : '') +
