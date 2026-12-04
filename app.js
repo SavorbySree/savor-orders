@@ -6,7 +6,7 @@
 var LEGACY_KEY = 'sbs.data.v1', DRAFT_KEY = 'sbs.draft.v1';
 var CLOUD = !!(window.SBS_CONFIG && window.SBS_CONFIG.url && window.supabase && window.supabase.createClient);
 var KEY = CLOUD ? 'sbs.cloud.v1' : LEGACY_KEY;
-var VERSION = '2.9.3';
+var VERSION = '2.9.4';
 var SLOTS = ['5–6 pm', '6–7 pm', '7–8 pm', '8–9 pm', '9–10 pm', '10–11 pm'];
 var SOURCES = [['whatsapp', 'WhatsApp'], ['instagram', 'Instagram'], ['website', 'Website'], ['phone', 'Phone call'], ['market', 'Market'], ['other', 'Other']];
 var STATUS = { pending: 'To confirm', confirmed: 'Confirmed', ready: 'Ready', delivered: 'Delivered', cancelled: 'Cancelled' };
@@ -16,10 +16,12 @@ var BADGES = ['Best seller', 'Our recommends', 'Customer favourite', 'Season spe
 var DAYS_LONG = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 var DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+var MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 
 var I = {
   plan: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 10h18M8 15h3"/></svg>',
   plus: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>',
+  out: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>',
   back: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>',
   cake: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21h14"/><path d="M6 21v-7a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v7"/><path d="M6 16c2 1.2 4 1.2 6 0s4-1.2 6 0"/><path d="M12 12V8"/><path d="M12 5.5c.8-.8.8-2 0-2.5-.8.5-.8 1.7 0 2.5z"/></svg>',
   orders: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16v13H8l-4 4z"/><path d="M8 9h8M8 13h5"/></svg>',
@@ -465,8 +467,13 @@ function sampleOrders() {
     mk('Seán Murphy', '085 000 4404', 'whatsapp', [L('classic-tiramisu', 1)], 'collection', 1, '5–6 pm', 'confirmed', true),
     mk('Meera Shah', '087 000 5505', 'website', [L('dessert-duo')], 'delivery', 1, '9–10 pm', 'confirmed', false, 'D06 K2P4', 5),
     mk('Aoife Kelly', '083 000 6606', 'whatsapp', [L('classic-vanilla-burnt-basque'), L('og-chocochip-nyc-cookie')], 'collection', 0, '6–7 pm', 'ready', true),
-    mk('Arjun Menon', '087 000 7707', 'phone', [L('belgian-chocolate-cake', 1), L('addon-candle'), L('addon-card')], 'delivery', 0, '8–9 pm', 'confirmed', false, 'D15 X2Y3', 6, 'Chocolate ganache finish, 10 inch'),
-    mk('Niamh Walsh', '086 000 8808', 'instagram', [L('rasmalai-tres-leches')], 'collection', -1, '7–8 pm', 'delivered', true)
+    mk('Arjun Menon', '087 000 7707', 'phone', [L('belgian-chocolate-cake', 1), L('addon-candle'), L('addon-card')], 'delivery', 0, '8–9 pm', 'confirmed', false, 'D15 X2Y3', 6, 'Chocolate ganache finish, 8 inch'),
+    mk('Niamh Walsh', '086 000 8808', 'instagram', [L('rasmalai-tres-leches')], 'collection', -1, '7–8 pm', 'delivered', true),
+    mk('Rohan Iyer', '087 000 9909', 'whatsapp', [L('share-box')], 'collection', -9, '5–6 pm', 'delivered', true),
+    mk('Gráinne Doyle', '086 000 1012', 'website', [L('mango-cake', 0), L('addon-candle')], 'delivery', -16, '7–8 pm', 'delivered', true, 'D14 R2T6', 5),
+    mk('Kavya Pillai', '089 000 1113', 'instagram', [L('classic-tiramisu', 1), L('fudgy-chocolate-brownie', 1)], 'collection', -23, '6–7 pm', 'delivered', true),
+    mk('Conor Brennan', '085 000 1214', 'whatsapp', [L('red-velvet-cake', 1)], 'collection', -29, '4–5 pm', 'delivered', false),
+    mk('Divya Krishnan', '087 000 1315', 'phone', [L('diwali-delights', 0, 2)], 'delivery', -38, '8–9 pm', 'delivered', true, 'D18 P4W2', 5)
   ];
 }
 function hasSamples() { return db.orders.some(function (o) { return o.sample; }); }
@@ -1448,12 +1455,39 @@ function viewPhotos() {
     tiles + '</main>' + tabsHtml('menu');
 }
 
+/* ---------- Export orders as a spreadsheet (CSV opens straight in Excel, Numbers and Google Sheets) ---------- */
+function csvCell(v) { v = v == null ? '' : String(v); if (/^[=+\-@\t\r]/.test(v)) v = "'" + v; return /[",\n\r]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }
+function exportOrders(which) {
+  var list = db.orders.filter(function (o) { return which === 'all' || (o.date || '').slice(0, 7) === which; })
+    .sort(function (a, b) { return (a.date || '') < (b.date || '') ? -1 : (a.date || '') > (b.date || '') ? 1 : 0; });
+  if (!list.length) { toast('No orders to export'); return; }
+  var head = ['Order', 'Order date', 'Time', 'Customer', 'Phone', 'Collection or delivery', 'Address', 'Items', 'Total (EUR)', 'Paid (EUR)', 'Still to pay (EUR)', 'Paid by', 'Status', 'Came from', 'Notes'];
+  var rows = list.map(function (o) {
+    var methods = []; (o.payments || []).forEach(function (x) { (x.parts || []).forEach(function (q) { if (methods.indexOf(q.method) < 0) methods.push(q.method); }); });
+    return [o.ref, o.date, o.slot === 'Other' ? o.slotOther : o.slot, o.name, o.phone, o.mode === 'delivery' ? 'Delivery' : 'Collection', o.mode === 'delivery' ? o.address : '',
+      (o.items || []).map(function (l) { return (l.qty || 1) + ' x ' + l.name + (optText(l) ? ' (' + optText(l) + ')' : ''); }).join('; '),
+      orderTotal(o).toFixed(2), Math.min(collected(o), orderTotal(o) || collected(o)).toFixed(2), pendingAmt(o).toFixed(2), methods.join(', '), STATUS[o.status] || o.status, o.source || '', o.notes || ''].map(csvCell).join(',');
+  });
+  var name = 'savor-orders-' + (which === 'all' ? 'all-' + today() : MONTH_NAMES[+which.slice(5, 7) - 1].toLowerCase() + '-' + which.slice(0, 4)) + '.csv';
+  var blob = new Blob(['\ufeff' + [head.join(',')].concat(rows).join('\r\n')], { type: 'text/csv;charset=utf-8' });
+  var file = null; try { file = new File([blob], name, { type: 'text/csv' }); } catch (e) {}
+  /* phones: open the share sheet (save to Files, Drive, email…); computers: download the file */
+  if (file && navigator.canShare && navigator.canShare({ files: [file] }) && /Android|iPhone|iPad/i.test(navigator.userAgent)) {
+    navigator.share({ files: [file], title: name }).catch(function () {}); return;
+  }
+  var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click();
+  setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+  toast(list.length + ' order' + (list.length === 1 ? '' : 's') + ' exported');
+}
+
 /* ---------- More ---------- */
 function viewMore() {
   var t = today(), d = parseIso(t), dow = (d.getDay() + 6) % 7;
   var wkStart = addDays(t, -dow), wkEnd = addDays(wkStart, 6);
   var wk = db.orders.filter(function (o) { return o.date >= wkStart && o.date <= wkEnd && o.status !== 'cancelled'; });
-  var mStart = t.slice(0, 8) + '01', mEnd = t.slice(0, 8) + '31';
+  /* Month by month: any month can be picked; it starts on this month */
+  var curM = t.slice(0, 7), selM = ui.moneyMonth || curM;
+  var mStart = selM + '-01', mEnd = selM + '-31';
   var W = moneySummary(wk), M = moneySummary(db.orders.filter(function (o) { return o.date >= mStart && o.date <= mEnd; }));
   var owing = db.orders.filter(function (o) { return o.status !== 'cancelled' && o.status !== 'pending' && pendingAmt(o) > 0; }).sort(sortActive);
   function block(title, X, list) {
@@ -1461,10 +1495,31 @@ function viewMore() {
     return '<div class="section-title">' + title + ' <small>' + X.n + ' order' + (X.n === 1 ? '' : 's') + '</small></div><div class="stats"><div class="stat"><small>Total</small><b>' + money(X.total) + '</b></div><div class="stat"><small>Collected</small><b style="color:var(--green)">' + money(X.got) + '</b></div><div class="stat"><small>Pending</small><b style="color:var(--warn)">' + money(X.due) + '</b></div></div>' +
       (keys.length ? '<div class="method-row">' + keys.map(function (k) { return '<span class="mchip"><small>' + esc(k) + '</small><b>' + money(mt[k]) + '</b></span>'; }).join('') + '</div>' : ''); }
   var mList = db.orders.filter(function (o) { return o.date >= mStart && o.date <= mEnd && o.status !== 'pending'; });
+  var mAll = db.orders.filter(function (o) { return o.date >= mStart && o.date <= mEnd && o.status !== 'cancelled'; }).sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : (a.slot || '') < (b.slot || '') ? -1 : 1; });
+  var custN = {}; mList.forEach(function (o) { custN[(o.phone || o.name || '').replace(/\s+/g, '').toLowerCase()] = 1; });
+  var toConfirm = mAll.filter(function (o) { return o.status === 'pending'; }).length;
+  var monthsWith = {}; db.orders.forEach(function (o) { if (o.date && o.status !== 'cancelled' && o.status !== 'pending') { var k = o.date.slice(0, 7); monthsWith[k] = monthsWith[k] || []; monthsWith[k].push(o); } });
+  var monthKeys = Object.keys(monthsWith).concat([curM]).filter(function (k, i, a) { return a.indexOf(k) === i; }).sort().reverse();
+  function mName(k, short) { var y = +k.slice(0, 4), m = +k.slice(5, 7) - 1; return (short ? MONTHS[m] : MONTH_NAMES[m]) + ' ' + y; }
+  function shiftM(k, n) { var y = +k.slice(0, 4), m = +k.slice(5, 7) - 1 + n; y += Math.floor(m / 12); m = ((m % 12) + 12) % 12; return y + '-' + ('0' + (m + 1)).slice(-2); }
+  var monthBlock = '<div class="month-nav"><button type="button" class="mnav" data-act="moneyMonth" data-v="' + shiftM(selM, -1) + '" aria-label="Previous month">' + I.back + '</button>' +
+      '<b>' + mName(selM) + (selM === curM ? ' <small>this month</small>' : '') + '</b>' +
+      '<button type="button" class="mnav next" data-act="moneyMonth" data-v="' + shiftM(selM, 1) + '" aria-label="Next month">' + I.back + '</button></div>' +
+    block('Takings', M, mList) +
+    '<div class="section-title">Who ordered <small>' + Object.keys(custN).length + ' customer' + (Object.keys(custN).length === 1 ? '' : 's') + (toConfirm ? ' · ' + toConfirm + ' still to confirm' : '') + '</small></div>' +
+    (mAll.length ? '<section class="card" style="padding:4px 14px">' + mAll.map(function (o) {
+        return '<a class="owe' + (o.status === 'pending' ? ' tbc' : '') + '" href="#/order/' + o.id + '"><span class="grow"><b>' + esc(o.name) + '</b><small>' + esc(o.ref + ' · ' + fmtDate(o.date)) + '</small></span><span class="mo-r"><b>' + money(orderTotal(o)) + '</b>' + statusPill(o.status) + '</span></a>';
+      }).join('') + '</section>'
+      : '<section class="card"><p class="hint" style="margin:0">No orders dated in ' + mName(selM) + '.</p></section>') +
+    '<div class="btns" style="margin-top:4px;flex-wrap:wrap"><button type="button" class="btn sm" data-act="exportOrders" data-v="' + selM + '">' + I.out + 'Export ' + MONTH_NAMES[+selM.slice(5, 7) - 1] + ' to Excel</button><button type="button" class="btn sm ghost" data-act="exportOrders" data-v="all">Export all orders</button></div>' +
+    '<div class="section-title">All months</div><section class="card" style="padding:4px 14px">' + monthKeys.map(function (k) {
+        var X = moneySummary(monthsWith[k] || []);
+        return '<button type="button" class="owe mrow' + (k === selM ? ' on' : '') + '" data-act="moneyMonth" data-v="' + k + '"' + (k === selM ? ' aria-current="true"' : '') + '><span class="grow"><b>' + mName(k) + '</b><small>' + X.n + ' order' + (X.n === 1 ? '' : 's') + (X.due > 0 ? ' · ' + money(X.due) + ' to collect' : '') + '</small></span><b>' + money(X.total) + '</b></button>';
+      }).join('') + '</section>';
   var s = db.settings;
   return '<header class="top hero"><div class="top-inner"><div class="top-row"><div class="brand"><b>More</b><small>Money, messages and settings</small></div></div></div></header><main>' +
     '<p style="margin:0;font-size:13px;color:var(--muted)">Confirmed, ready and delivered orders, by order date. Orders still to confirm are not counted.</p>' +
-    block('This week', W, wk.filter(function (o) { return o.status !== 'pending'; })) + block(MONTHS[d.getMonth()] + ' ' + d.getFullYear(), M, mList) +
+    block('This week', W, wk.filter(function (o) { return o.status !== 'pending'; })) + monthBlock +
     '<div class="section-title">Still to collect <small>' + money(owing.reduce(function (s, o) { return s + pendingAmt(o); }, 0)) + '</small></div>' +
     (owing.length ? '<section class="card" style="padding:4px 14px">' + owing.slice(0, 30).map(function (o) { return '<a class="owe" href="#/order/' + o.id + '"><span class="grow"><b>' + esc(o.name) + '</b><small>' + esc(o.ref + ' · ' + fmtDate(o.date)) + '</small></span>' + payPill(o, true) + '</a>'; }).join('') + '</section>' : '<div class="card" style="font-size:14px;color:var(--muted)">Nothing owed. Every confirmed order is paid.</div>') +
     '<div class="section-title">WhatsApp messages</div><section class="card" style="display:flex;flex-direction:column;gap:14px">' +
@@ -1889,6 +1944,8 @@ var ACT = {
     ui.menuCat = it.cat; toast('Saved ' + name); back('#/menu');
   },
   menuDelete: function (el) { ask('Delete this item?', 'Past orders keep their items. It just won’t be on the menu any more.', 'Delete item', function () { var before = db.menu.slice(); db.menu = db.menu.filter(function (x) { return x.id !== el.dataset.id; }); remote(CLOUD && sb.from('menu_items').delete().eq('id', el.dataset.id), function () { db.menu = before; }); back('#/menu'); }, 'danger'); },
+  exportOrders: function (el) { exportOrders(el.dataset.v); },
+  moneyMonth: function (el) { ui.moneyMonth = el.dataset.v; rerender(); var n = document.querySelector('.month-nav'); if (n) n.scrollIntoView({ block: 'start', behavior: 'smooth' }); },
   resetMsgs: function () { ask('Reset the messages?', 'Your edited wording will be replaced with the original.', 'Reset', function () { db.settings = defaultSettings(); saveSetting('messages', db.settings); rerender(); }); },
   resetMenu: function () { ask('Reset the menu?', 'Items you added or changed will be replaced by the website menu and prices. Orders are not affected.', 'Reset menu', function () {
     var before = db.menu.slice(), fresh = defaultMenu(); db.menu = fresh;
@@ -2081,7 +2138,7 @@ document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !d
 document.addEventListener('submit', function (e) { if (e.target.id === 'loginForm') { e.preventDefault(); ACT.login(); } });
 
 /* ---------- start ---------- */
-if (window.SBS_PREVIEW && !store.getItem('sbs.preview.seeded12')) {
+if (window.SBS_PREVIEW && !store.getItem('sbs.preview.seeded13')) {
   db.orders = sampleOrders();
   db.orders[3].paidAmount = 20; db.orders[3].paid = false; db.orders[3].payments = [{ amount: 20, date: today(), parts: [{ method: 'Revolut', amount: 20 }] }];
   if (db.orders[2]) { db.orders[2].discount = { type: 'percent', value: 10, note: 'Friends & family' }; }
@@ -2094,7 +2151,7 @@ if (window.SBS_PREVIEW && !store.getItem('sbs.preview.seeded12')) {
     { id: 'p3', title: 'Christmas market set-up', kind: 'Event', date: addDays(today(), 7), time: '08:00', place: 'Temple Bar', notes: 'Bring the banner and card reader', remind: { week: true, day: true, on: true }, done: false },
     { id: 'p4', title: 'Renew food stall insurance', kind: 'Other', date: addDays(today(), 20), time: '', place: '', notes: '', remind: { week: true, day: false, on: true }, done: false }
   ];
-  save(); try { store.setItem('sbs.preview.seeded12', '1'); } catch (e) {}
+  save(); try { store.setItem('sbs.preview.seeded13', '1'); } catch (e) {}
 }
 if (!MEM && !location.hash) { try { history.replaceState(null, '', '#/orders'); } catch (e) {} }
 if (CLOUD) {
