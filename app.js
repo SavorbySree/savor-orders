@@ -6,7 +6,7 @@
 var LEGACY_KEY = 'sbs.data.v1', DRAFT_KEY = 'sbs.draft.v1';
 var CLOUD = !!(window.SBS_CONFIG && window.SBS_CONFIG.url && window.supabase && window.supabase.createClient);
 var KEY = CLOUD ? 'sbs.cloud.v1' : LEGACY_KEY;
-var VERSION = '2.9.4';
+var VERSION = '2.9.5';
 var SLOTS = ['5–6 pm', '6–7 pm', '7–8 pm', '8–9 pm', '9–10 pm', '10–11 pm'];
 var SOURCES = [['whatsapp', 'WhatsApp'], ['instagram', 'Instagram'], ['website', 'Website'], ['phone', 'Phone call'], ['market', 'Market'], ['other', 'Other']];
 var STATUS = { pending: 'To confirm', confirmed: 'Confirmed', ready: 'Ready', delivered: 'Delivered', cancelled: 'Cancelled' };
@@ -37,6 +37,7 @@ var I = {
   pin: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-12a7 7 0 0 1 14 0c0 5.8-7 12-7 12z"/><circle cx="12" cy="9" r="2.5"/></svg>',
   check: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg>',
   x: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+  gift: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13"/><path d="M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"/><path d="M7.5 8a2.5 2.5 0 0 1 0-5C10 3 12 8 12 8s2-5 4.5-5a2.5 2.5 0 0 1 0 5"/></svg>',
   paste: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="4" width="12" height="17" rx="2"/><path d="M9 4V3h6v1M9 10h6M9 14h4"/></svg>'
 };
 
@@ -86,12 +87,12 @@ function defaultSettings() {
   };
 }
 function defaultNotices() { return { topbar: '', topbarUntil: '', paused: false, pauseMessage: 'We’re not taking new orders right now. Message us on WhatsApp and we’ll let you know when we reopen.', closedDates: [], noticeDays: 2 }; }
-function fresh() { return { v: 1, seq: 1000, menu: defaultMenu(), orders: [], settings: defaultSettings(), bake: {}, offers: [], markets: [], notices: defaultNotices(), sections: null, photos: null, planner: [], planPrefs: { week: false, day: true, on: true } }; }
+function fresh() { return { v: 1, seq: 1000, menu: defaultMenu(), orders: [], settings: defaultSettings(), bake: {}, offers: [], markets: [], notices: defaultNotices(), sections: null, photos: null, planner: [], planPrefs: { week: false, day: true, on: true }, cards: [], loyaltyRules: null }; }
 var store = (function () { try { var t = '__t'; localStorage.setItem(t, t); localStorage.removeItem(t); return localStorage; } catch (e) { var mem = {}; return { getItem: function (k) { return mem[k] || null; }, setItem: function (k, v) { mem[k] = String(v); }, removeItem: function (k) { delete mem[k]; } }; } })();
 function load() {
   try {
     var d = JSON.parse(store.getItem(KEY));
-    if (d && d.menu && d.orders) { d.settings = Object.assign(defaultSettings(), d.settings || {}); d.bake = d.bake || {}; d.planner = d.planner || []; d.planPrefs = d.planPrefs || { week: false, day: true, on: true }; d.offers = d.offers || []; d.markets = d.markets || []; d.notices = Object.assign(defaultNotices(), d.notices || {}); d.sections = d.sections || null; return d; }
+    if (d && d.menu && d.orders) { d.settings = Object.assign(defaultSettings(), d.settings || {}); d.bake = d.bake || {}; d.planner = d.planner || []; d.planPrefs = d.planPrefs || { week: false, day: true, on: true }; d.offers = d.offers || []; d.markets = d.markets || []; d.notices = Object.assign(defaultNotices(), d.notices || {}); d.sections = d.sections || null; d.cards = d.cards || []; return d; }
   } catch (e) {}
   return fresh();
 }
@@ -240,12 +241,14 @@ function pull() {
     sb.from('settings').select('*'),
     sb.from('offers').select('*').order('created_at', { ascending: false }),
     sb.from('markets').select('*').order('created_at', { ascending: true }),
-    sb.from('site_content').select('*')
+    sb.from('site_content').select('*'),
+    sb.from('loyalty_cards').select('*').order('created_at', { ascending: true })
   ]).then(function (res) {
     res.slice(0, 3).forEach(function (r) { if (r.error) throw r.error; });
     net.siteReady = !res[3].error && !res[4].error && !res[5].error;
     if (!res[3].error) db.offers = res[3].data.map(fromOfferRow);
     if (!res[4].error) db.markets = res[4].data.map(fromMarketRow);
+    net.cardsReady = !res[6].error; if (!res[6].error) db.cards = res[6].data.map(fromCardRow);
     if (!res[5].error) res[5].data.forEach(function (row) { if (row.key === 'notices') db.notices = Object.assign(defaultNotices(), row.value || {}); else if (row.key === 'sections' && Array.isArray(row.value)) db.sections = row.value; else if (row.key === 'photos') db.photos = row.value || null; });
     db.orders = res[0].data.map(fromRow);
     if (res[0].data.length) net.v25 = 'payments' in res[0].data[0] && 'discount' in res[0].data[0];
@@ -260,6 +263,7 @@ function pull() {
       else if (row.key === 'menu:2026-11b') menuDoneB = true;
       else if (row.key === 'menu:2026-11c') menuDoneC = true;
       else if (row.key === 'planner') db.planner = Array.isArray(row.value) ? row.value : [];
+      else if (row.key === 'loyalty') db.loyaltyRules = row.value || null;
       else if (row.key === 'planPrefs') db.planPrefs = Object.assign({ week: false, day: true, on: true }, row.value || {});
     });
     if (res[1].data.length && !menuDone) menuUpdateNov26();
@@ -301,8 +305,8 @@ function startCloud() { subscribe(); pull().then(function () { net.ready = true;
 function softRender(force) {
   var r = curRoute().split('/')[1] || '';
   var a = document.activeElement;
-  var typing = a && (a.tagName === 'TEXTAREA' || (a.tagName === 'INPUT' && a.type !== 'checkbox' && a.dataset.field !== 'q') || a.tagName === 'SELECT');
-  if (!force && (r === 'new' || r === 'edit' || r === 'offer' || r === 'market' || r === 'bundle' || r === 'notices' || (r === 'menu' && curRoute().split('/')[2]) || typing)) { var b = document.querySelector('.tabs'); if (b && r !== 'new' && r !== 'edit') b.outerHTML = tabsHtml(r); return; }
+  var typing = a && (a.tagName === 'TEXTAREA' || (a.tagName === 'INPUT' && a.type !== 'checkbox' && a.dataset.field !== 'q' && a.dataset.field !== 'lq') || a.tagName === 'SELECT');
+  if (!force && (r === 'new' || r === 'edit' || r === 'offer' || r === 'market' || r === 'bundle' || r === 'notices' || (r === 'card' && /^(new|edit)$/.test(curRoute().split('/')[2] || '')) || (r === 'menu' && curRoute().split('/')[2]) || typing)) { var b = document.querySelector('.tabs'); if (b && r !== 'new' && r !== 'edit') b.outerHTML = tabsHtml(r); return; }
   if (!document.getElementById('modal').hidden) { if (force) closeModal(); else { ui.pendingRender = true; return; } }
   rerender();
 }
@@ -568,6 +572,10 @@ function render() {
     else if (r === 'menu' && parts[1] === 'new') html = viewMenuEdit(null);
     else if (r === 'menu') html = viewMenu();
     else if (r === 'more') html = viewMore();
+    else if (r === 'loyalty') html = viewLoyalty();
+    else if (r === 'card' && parts[1] === 'new') html = viewCardEdit(null);
+    else if (r === 'card' && parts[1] === 'edit') html = viewCardEdit(parts[2]);
+    else if (r === 'card') html = viewCard(parts[1]);
     else if (r === 'order') html = viewDetail(parts[1]);
     else if (r === 'new' && parts[1] === 'items') html = viewPicker('new');
     else if (r === 'new') html = viewForm('new');
@@ -656,6 +664,7 @@ function viewDetail(id) {
       '<dl class="kv"><div><dt>' + (o.mode === 'delivery' ? 'Delivery' : 'Collection') + '</dt><dd>' + esc(fmtDate(o.date, true)) + '</dd></div><div><dt>Time</dt><dd>' + esc(slotOf(o) || 'Not set') + '</dd></div>' +
       '<div><dt>Phone</dt><dd>' + esc(o.phone || 'Not added') + '</dd></div><div><dt>Payment</dt><dd style="color:' + (isPaid(o) ? 'var(--green)' : 'var(--warn)') + '">' + (payState(o) === 'paid' ? 'Paid' : payState(o) === 'part' ? 'Part paid' : 'Not paid yet') + '</dd></div>' +
       (o.mode === 'delivery' ? '<div style="grid-column:1/-1"><dt>Address / Eircode</dt><dd>' + esc(o.address || 'Not added') + '</dd></div>' : '') + '</dl>' + links + '</section>' +
+    loyaltyNote(o) +
     '<section class="card"><div class="section-title" style="margin:0 0 8px">Items</div>' + lines + '<div style="margin-top:8px">' + sums + '</div></section>' +
     (o.notes ? '<section class="card"><div class="section-title" style="margin:0 0 8px">Notes</div><div class="note">' + noteHtml(o.notes) + '</div></section>' : '') +
     '<section class="card" style="display:flex;flex-direction:column;gap:12px"><div class="section-title" style="margin:0">Payment ' + payPill(o) + '</div>' +
@@ -1517,7 +1526,9 @@ function viewMore() {
         return '<button type="button" class="owe mrow' + (k === selM ? ' on' : '') + '" data-act="moneyMonth" data-v="' + k + '"' + (k === selM ? ' aria-current="true"' : '') + '><span class="grow"><b>' + mName(k) + '</b><small>' + X.n + ' order' + (X.n === 1 ? '' : 's') + (X.due > 0 ? ' · ' + money(X.due) + ' to collect' : '') + '</small></span><b>' + money(X.total) + '</b></button>';
       }).join('') + '</section>';
   var s = db.settings;
+  var lReady = db.cards.filter(cardReady).length;
   return '<header class="top hero"><div class="top-inner"><div class="top-row"><div class="brand"><b>More</b><small>Money, messages and settings</small></div></div></div></header><main>' +
+    '<a class="card more-link" href="#/loyalty"><span class="ml-ic">' + I.gift + '</span><span class="grow"><b>Stamp cards</b><small>' + (db.cards.length ? db.cards.length + ' customer' + (db.cards.length === 1 ? '' : 's') + (lReady ? ' · ' + lReady + ' treat' + (lReady > 1 ? 's' : '') + ' ready' : '') : 'Buy ' + lRules().need + ', the next treat is on us') + '</small></span><span class="ml-go">' + I.back + '</span></a>' +
     '<p style="margin:0;font-size:13px;color:var(--muted)">Confirmed, ready and delivered orders, by order date. Orders still to confirm are not counted.</p>' +
     block('This week', W, wk.filter(function (o) { return o.status !== 'pending'; })) + monthBlock +
     '<div class="section-title">Still to collect <small>' + money(owing.reduce(function (s, o) { return s + pendingAmt(o); }, 0)) + '</small></div>' +
@@ -1552,11 +1563,212 @@ function cloudSection() {
       '<button class="btn block ghost" data-act="backupCopy">Copy backup</button><button class="btn block ghost" data-act="restoreOpen">Add orders from a backup</button></section>';
 }
 
+/* ---------- Stamp cards ----------
+   One card per customer, found by phone number. Stamps are added here (one tap at the truck),
+   or automatically when a website/WhatsApp order of the minimum amount is marked delivered or collected.
+   Customers see their card at savorbysree.com/stamps (phone number, plus a PIN if they set one) or on their private link. */
+var LOYAL_DEF = { need: 5, cap: 5, min: 5 };
+var STAMP_PAGE = 'https://www.savorbysree.com/stamps/';
+function lRules() { return Object.assign({}, LOYAL_DEF, db.loyaltyRules || {}); }
+function newToken() { var a = new Uint8Array(16); (window.crypto || window.msCrypto).getRandomValues(a); return Array.prototype.map.call(a, function (b) { return ('0' + b.toString(16)).slice(-2); }).join(''); }
+function cardFor(phone) { var n = normPhone(phone); if (!n) return null; for (var i = 0; i < db.cards.length; i++) if (db.cards[i].phone === n) return db.cards[i]; return null; }
+function cardLink(c) { return STAMP_PAGE + '#' + c.token; }
+function showPhone(n) { n = String(n || ''); if (n.indexOf('353') === 0 && n.length >= 11) { var l = '0' + n.slice(3); return l.slice(0, 3) + ' ' + l.slice(3, 6) + ' ' + l.slice(6); } return n ? '+' + n : ''; }
+function fromCardRow(r) { return { id: r.id, token: r.token, name: r.name, phone: r.phone, hasPin: !!r.pin_hash, stamps: r.stamps || 0, rewards: r.rewards || 0, history: Array.isArray(r.history) ? r.history : [], createdAt: r.created_at || '' }; }
+function toCardRow(c) { return { id: c.id, token: c.token, name: c.name, phone: c.phone, stamps: c.stamps, rewards: c.rewards, history: (c.history || []).slice(0, 120) }; }
+function cardReady(c) { return c.stamps >= lRules().need; }
+function cardCopy(c) { return JSON.parse(JSON.stringify(c)); }
+function saveCard(c, isNew, before) {
+  if (CLOUD && net.cardsReady === false) { toast('Stamp cards need the one-time Supabase update first (see More › Stamp cards)'); return false; }
+  saveRowTo('cards', 'loyalty_cards', toCardRow, c, isNew, before); return true;
+}
+function stampEvt(k, extra) { return Object.assign({ at: new Date().toISOString(), k: k }, extra || {}); }
+/* add one stamp; returns a short message, or '' when nothing was added */
+function addStamp(c, ref) {
+  var R = lRules();
+  if (ref && c.history.some(function (h) { return h.k === 'stamp' && h.ref === ref; })) return '';
+  if (c.stamps >= R.need) return '';
+  var before = cardCopy(c);
+  c.stamps++; c.history.unshift(stampEvt('stamp', ref ? { ref: ref } : null));
+  if (!saveCard(c, false, before)) { Object.assign(c, before); return ''; }
+  return c.stamps >= R.need ? 'Card full: next treat is on us' : 'Stamp ' + c.stamps + ' of ' + R.need;
+}
+/* called when an order is finished */
+function autoStamp(o) {
+  var c = cardFor(o.phone), R = lRules();
+  if (!c) return '';
+  if (orderTotal(o) < R.min) return '';
+  var m = addStamp(c, o.ref);
+  return m ? 'stamp card ' + c.stamps + '/' + R.need : '';
+}
+function stampRow(c, big) {
+  var R = lRules(), h = '';
+  for (var i = 0; i < R.need; i++) h += '<i class="st' + (i < c.stamps ? ' on' : '') + '">' + (i < c.stamps ? I.check : '<span>' + (i + 1) + '</span>') + '</i>';
+  h += '<i class="st gift' + (cardReady(c) ? ' on' : '') + '">' + I.gift + '</i>';
+  return '<div class="stamps' + (big ? ' big' : '') + '" role="img" aria-label="' + c.stamps + ' of ' + R.need + ' stamps' + (cardReady(c) ? ', free treat ready' : '') + '">' + h + '</div>';
+}
+function cardState(c) { var R = lRules(); return cardReady(c) ? '<span class="pill p-ready">Treat ready</span>' : '<span class="lcount">' + c.stamps + '/' + R.need + '</span>'; }
+function cardMsg(c) {
+  var R = lRules(), first = (c.name || '').trim().split(/\s+/)[0];
+  return 'Hi ' + first + '! Here’s your Savor by Sree stamp card: ' + cardLink(c) + '\n\n' +
+    (cardReady(c) ? 'Your card is full, so your next treat (up to ' + money(R.cap) + ') is on us!' : 'You have ' + c.stamps + ' of ' + R.need + ' stamps. After ' + R.need + ' stamps, your next treat (up to ' + money(R.cap) + ') is on us.') +
+    '\n\nSave the link to your home screen, or check anytime at savorbysree.com/stamps with your phone number.';
+}
+function loyaltyNote(o) {
+  var c = cardFor(o.phone);
+  if (!c) return '';
+  return '<a class="card lnote' + (cardReady(c) ? ' ready' : '') + '" href="#/card/' + c.id + '"><span class="ml-ic">' + I.gift + '</span><span class="grow"><b>' + (cardReady(c) ? 'Free treat ready' : 'Stamp card ' + c.stamps + '/' + lRules().need) + '</b><small>' + (cardReady(c) ? 'Their card is full: a treat up to ' + money(lRules().cap) + ' is on us' : (c.history.some(function (h) { return h.k === 'stamp' && h.ref === o.ref; }) ? 'This order got a stamp' : 'A stamp is added when you finish this order' + (orderTotal(o) < lRules().min ? ' (orders from ' + money(lRules().min) + ')' : ''))) + '</small></span></a>';
+}
+function rulesLine() { var R = lRules(); return 'Collect ' + R.need + ' stamps, the next treat is on us (up to ' + money(R.cap) + '). Website and WhatsApp orders of ' + money(R.min) + ' or more get a stamp when you mark them delivered or collected.'; }
+
+function viewLoyalty() {
+  var q = (ui.lq || '').trim().toLowerCase(), qd = q.replace(/\D/g, '');
+  var list = db.cards.filter(function (c) { return !q || (c.name || '').toLowerCase().indexOf(q) >= 0 || (qd.length >= 3 && (c.phone.indexOf(qd) >= 0 || c.phone.indexOf(normPhone(qd)) >= 0)); })
+    .sort(function (a, b) { return (cardReady(b) - cardReady(a)) || ((b.history[0] || {}).at || b.createdAt || '').localeCompare((a.history[0] || {}).at || a.createdAt || ''); });
+  var ready = db.cards.filter(cardReady).length;
+  var setup = CLOUD && net.cardsReady === false ? '<section class="card warn-card"><b>One-time setup needed</b><p>Stamp cards need a new table in Supabase. Open Supabase › SQL Editor, paste the file <b>supabase-stamp-cards.sql</b> from the app’s GitHub, and press Run. Then come back and tap Refresh.</p><button class="btn sm ghost" data-act="refresh">Refresh</button></section>' : '';
+  var rows = list.map(function (c) {
+    return '<article class="card lrow"><a href="#/card/' + c.id + '" class="grow"><span class="nm">' + esc(c.name) + (c.hasPin ? ' <small class="lpin">PIN</small>' : '') + '</span><small>' + esc(showPhone(c.phone)) + '</small>' + stampRow(c) + '</a>' +
+      '<div class="lside">' + cardState(c) + (cardReady(c) ? '<button class="btn sm" data-act="lRedeem" data-id="' + c.id + '">Give treat</button>' : '<button class="btn sm" data-act="lStamp" data-id="' + c.id + '" aria-label="Add a stamp for ' + esc(c.name) + '">' + I.plus + 'Stamp</button>') + '</div></article>';
+  }).join('');
+  return topBack('Stamp cards', 'More', '<a class="btn sm" href="#/card/new" data-act="lNew">' + I.plus + 'Customer</a>') +
+    '<main>' + setup +
+    '<section class="card lrules"><p>' + esc(rulesLine()) + '</p><button class="btn sm ghost" data-act="lRules">Change rules</button></section>' +
+    '<label class="search"><span class="sr">Search stamp cards</span>' + I.search + '<input type="search" placeholder="Search name or phone" value="' + esc(ui.lq || '') + '" data-field="lq"></label>' +
+    '<div id="llist"><div class="section-title">Customers <small>' + db.cards.length + (ready ? ' · ' + ready + ' treat' + (ready > 1 ? 's' : '') + ' ready' : '') + '</small></div>' +
+    (rows || '<div class="card" style="font-size:14px;color:var(--muted)">' + (q ? 'No card for “' + esc(ui.lq) + '”. Tap + Customer to add one.' : 'No stamp cards yet. Tap + Customer to add the first one.') + '</div>') +
+    '</div></main>' + tabsHtml('more');
+}
+function viewCard(id) {
+  var c = byId(db.cards, id);
+  if (!c) { go('#/loyalty', true); return null; }
+  var R = lRules();
+  var orders = db.orders.filter(function (o) { return normPhone(o.phone) === c.phone && o.status !== 'cancelled'; }).sort(function (a, b) { return a.date < b.date ? 1 : -1; });
+  var hist = c.history.slice(0, 30).map(function (h) {
+    var d = new Date(h.at), when = isNaN(d) ? '' : fmtDate(iso(d), true) + ', ' + ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2);
+    var what = h.k === 'stamp' ? (h.ref ? 'Stamp · order ' + h.ref : 'Stamp · at the truck') : h.k === 'redeem' ? 'Free treat given' : h.k === 'undo' ? 'Stamp removed' : h.k === 'join' ? 'Card created' : h.k;
+    return '<div class="hrow"><span>' + esc(what) + '</span><small>' + esc(when) + '</small></div>';
+  }).join('');
+  return topBack(c.name, 'Stamp card', '<a class="btn sm ghost" href="#/card/edit/' + c.id + '">Edit</a>') +
+    '<main class="has-bar">' +
+    '<section class="scard"><div class="scard-top"><img src="logo.jpg" alt="" width="40" height="40"><div><small>Savor by Sree · Stamp card</small><b>' + esc(c.name) + '</b></div></div>' + stampRow(c, true) +
+      '<p class="scard-msg">' + (cardReady(c) ? 'Card full! Their next treat is on us, up to ' + money(R.cap) + '.' : (R.need - c.stamps) + ' more stamp' + (R.need - c.stamps === 1 ? '' : 's') + ' to a free treat (up to ' + money(R.cap) + ').') + '</p>' +
+      (c.rewards ? '<p class="scard-sub">' + c.rewards + ' free treat' + (c.rewards > 1 ? 's' : '') + ' given so far</p>' : '') + '</section>' +
+    '<div class="btns">' + (c.stamps > 0 ? '<button class="btn ghost" data-act="lUndo" data-id="' + c.id + '">Remove last stamp</button>' : '') + '</div>' +
+    '<section class="card" style="display:flex;flex-direction:column;gap:10px"><div class="section-title" style="margin:0">Their card link</div>' +
+      '<p class="hint" style="margin:0">Send it once. They can save it to their home screen and check their stamps anytime. They can also find their card at savorbysree.com/stamps with their phone number.</p>' +
+      '<div class="btns" style="flex-wrap:wrap"><a class="btn sm wa" href="' + esc(waUrl(c.phone, cardMsg(c))) + '" target="_blank" rel="noopener">' + I.wa + 'Send on WhatsApp</a><button class="btn sm ghost" data-act="lCopy" data-id="' + c.id + '">Copy link</button></div></section>' +
+    '<section class="card" style="display:flex;flex-direction:column;gap:8px"><div class="section-title" style="margin:0">PIN</div>' +
+      (c.hasPin ? '<p class="hint" style="margin:0">They set a 4-digit PIN, so their phone number alone won’t open the card on the website. If they forget it, remove it and they can set a new one from their link.</p><button class="btn sm ghost" data-act="lPinClear" data-id="' + c.id + '" style="align-self:flex-start">Remove PIN</button>'
+        : '<p class="hint" style="margin:0">No PIN. Their phone number opens the card on the website (it shows only their first name and stamps). They can add a PIN from their card link.</p>') + '</section>' +
+    (orders.length ? '<div class="section-title">Their orders <small>' + orders.length + '</small></div><section class="card" style="padding:4px 14px">' + orders.slice(0, 8).map(function (o) { return '<a class="owe" href="#/order/' + o.id + '"><span class="grow"><b>' + esc(o.ref) + '</b><small>' + esc(fmtDate(o.date)) + '</small></span><span class="mo-r"><b>' + money(orderTotal(o)) + '</b>' + statusPill(o.status) + '</span></a>'; }).join('') + '</section>' : '') +
+    '<div class="section-title">History</div><section class="card" style="padding:4px 14px">' + (hist || '<p class="hint">Nothing yet.</p>') + '</section>' +
+    '</main><div class="bar">' + (cardReady(c) ? '<button class="btn block" data-act="lRedeem" data-id="' + c.id + '">' + I.gift + 'Give free treat and start a new card</button>' : '<button class="btn block" data-act="lStamp" data-id="' + c.id + '">' + I.plus + 'Add a stamp</button>') + '</div>';
+}
+function viewCardEdit(id) {
+  var c = id ? byId(db.cards, id) : null;
+  if (id && !c) { go('#/loyalty', true); return null; }
+  if (!ui.cDraft || ui.cDraft._for !== (id || 'new')) { ui.cDraft = c ? { name: c.name, phone: showPhone(c.phone), stamps: c.stamps } : Object.assign({ name: '', phone: '', stamps: 0 }, ui.cPrefill || {}); ui.cDraft._for = id || 'new'; ui.cPrefill = null; }
+  var v = ui.cDraft;
+  /* recent customers from orders who don't have a card yet: one tap fills the form */
+  var seen = {}, sugg = [];
+  if (!c) db.orders.slice().sort(function (a, b) { return a.date < b.date ? 1 : -1; }).forEach(function (o) {
+    var n = normPhone(o.phone); if (!n || seen[n] || cardFor(n) || o.status === 'cancelled') return; seen[n] = 1; if (sugg.length < 6) sugg.push(o);
+  });
+  return topBack(c ? 'Edit card' : 'New stamp card', 'Stamp cards') +
+    '<main class="has-bar">' +
+    (sugg.length ? '<div class="section-title">From your orders</div><div class="wrap-chips">' + sugg.map(function (o) { return '<button type="button" class="chip" data-act="lPick" data-n="' + esc(o.name) + '" data-p="' + esc(o.phone) + '">' + esc(o.name) + '</button>'; }).join('') + '</div>' : '') +
+    '<form class="card" style="display:flex;flex-direction:column;gap:14px" onsubmit="return false">' +
+    '<div class="field"><label for="cName">Name</label><input class="input" id="cName" data-cd="name" value="' + esc(v.name) + '" placeholder="e.g. Fiona Gallagher" autocomplete="off"' + (c ? '' : ' data-autofocus') + '></div>' +
+    '<div class="field"><label for="cPhone">Mobile number</label><input class="input" id="cPhone" data-cd="phone" type="tel" inputmode="tel" value="' + esc(v.phone) + '" placeholder="e.g. 087 123 4567"><span class="hint">This is how they find their card on the website.</span></div>' +
+    '<div class="field"><label for="cStamps">Stamps' + (c ? '' : ' to start with') + '</label><input class="input" id="cStamps" data-cd="stamps" type="number" inputmode="numeric" min="0" max="' + lRules().need + '" value="' + esc(v.stamps) + '"><span class="hint">' + (c ? 'Only change this to fix a mistake.' : 'Usually 1, for today’s visit.') + '</span></div>' +
+    (c ? '' : '<p class="hint" style="margin:0">Ask first: “Can we keep your name and number for your stamp card?” Only add customers who say yes.</p>') +
+    '</form>' + (c ? '<button class="btn danger block" data-act="lDelete" data-id="' + c.id + '">Delete card</button>' : '') +
+    '</main><div class="bar"><button class="btn block" data-act="lSave" data-id="' + (c ? c.id : '') + '">' + I.check + (c ? 'Save' : 'Create card') + '</button></div>';
+}
+
+var LOYAL_ACT = {
+  lNew: function () { ui.cDraft = null; },
+  lPick: function (el) { if (!ui.cDraft) return; ui.cDraft.name = el.dataset.n; ui.cDraft.phone = el.dataset.p; if (!(+ui.cDraft.stamps)) ui.cDraft.stamps = 1; rerender(); },
+  lStamp: function (el) {
+    var c = byId(db.cards, el.dataset.id); if (!c) return;
+    var m = addStamp(c); if (!m) { if (cardReady(c)) toast('Card is full. Give the free treat first.'); return; }
+    toast(c.name.split(' ')[0] + ': ' + m); rerender();
+  },
+  lUndo: function (el) {
+    var c = byId(db.cards, el.dataset.id); if (!c || !c.stamps) return;
+    ask('Remove the last stamp?', c.name + ' goes from ' + c.stamps + ' to ' + (c.stamps - 1) + ' stamps.', 'Remove stamp', function () {
+      var before = cardCopy(c); c.stamps--; c.history.unshift(stampEvt('undo'));
+      if (saveCard(c, false, before)) rerender(); else Object.assign(c, before);
+    });
+  },
+  lRedeem: function (el) {
+    var c = byId(db.cards, el.dataset.id), R = lRules(); if (!c) return;
+    ask('Give the free treat?', c.name + ' gets a treat up to ' + money(R.cap) + ' on us. Their card starts again at 0.', 'Give treat', function () {
+      var before = cardCopy(c); c.stamps = Math.max(0, c.stamps - R.need); c.rewards++; c.history.unshift(stampEvt('redeem'));
+      if (saveCard(c, false, before)) { toast('Enjoy! ' + c.name.split(' ')[0] + '’s new card has started'); rerender(); } else Object.assign(c, before);
+    });
+  },
+  lCopy: function (el) {
+    var c = byId(db.cards, el.dataset.id); if (!c) return;
+    var link = cardLink(c);
+    modal({ title: 'Card link', text: 'Copied. Paste it into a message to ' + c.name.split(' ')[0] + '.', html: '<input class="input" id="lLinkBox" readonly value="' + esc(link) + '">', buttons: [{ label: 'Done', kind: 'ghost' }] });
+    var b = $('#lLinkBox'); b.focus(); b.select(); var ok = false; try { ok = document.execCommand('copy'); } catch (e) {}
+    if (!ok && navigator.clipboard) navigator.clipboard.writeText(link).then(function () {}, function () {});
+  },
+  lPinClear: function (el) {
+    var c = byId(db.cards, el.dataset.id); if (!c) return;
+    ask('Remove the PIN?', 'Their phone number will open the card on the website again. They can set a new PIN from their link.', 'Remove PIN', function () {
+      c.hasPin = false;
+      remote(CLOUD && sb.from('loyalty_cards').update({ pin_hash: null, pin_fails: 0, locked_until: null }).eq('id', c.id), function () { c.hasPin = true; });
+      rerender(); toast('PIN removed');
+    });
+  },
+  lSave: function (el) {
+    var v = ui.cDraft, R = lRules(); if (!v) return;
+    var name = String(v.name || '').trim().replace(/\s+/g, ' '), phone = normPhone(v.phone), st = Math.max(0, Math.min(R.need, parseInt(v.stamps, 10) || 0));
+    if (!name) { toast('Add their name'); $('#cName').focus(); return; }
+    if (phone.length < 9) { toast('Add their mobile number'); $('#cPhone').focus(); return; }
+    var other = cardFor(phone);
+    var c = el.dataset.id ? byId(db.cards, el.dataset.id) : null;
+    if (other && other !== c) { toast(other.name + ' already has a card with this number'); return; }
+    if (c) {
+      var before = cardCopy(c);
+      if (st !== c.stamps) c.history.unshift(stampEvt('fix', { from: c.stamps, to: st }));
+      c.name = name; c.phone = phone; c.stamps = st;
+      if (!saveCard(c, false, before)) { Object.assign(c, before); return; }
+      ui.cDraft = null; back('#/card/' + c.id); toast('Saved');
+      return;
+    }
+    c = { id: newId(), token: newToken(), name: name, phone: phone, hasPin: false, stamps: st, rewards: 0, history: [], createdAt: new Date().toISOString() };
+    c.history.unshift(stampEvt('join')); for (var i = 0; i < st; i++) c.history.unshift(stampEvt('stamp'));
+    if (window.SBS_PREVIEW) c.sample = true;
+    if (!saveCard(c, true)) return;
+    ui.cDraft = null; go('#/card/' + c.id, true);
+    modal({ title: 'Card created', text: 'Send ' + name.split(' ')[0] + ' their card link so they can see their stamps anytime.', buttons: [{ label: 'Send on WhatsApp', href: waUrl(phone, cardMsg(c)), icon: I.wa }, { label: 'Later', kind: 'ghost' }] });
+  },
+  lDelete: function (el) {
+    var c = byId(db.cards, el.dataset.id); if (!c) return;
+    ask('Delete ' + c.name + '’s card?', 'Their stamps and history are removed for good, and their link stops working.', 'Delete card', function () { deleteRowFrom('cards', 'loyalty_cards', c.id); ui.cDraft = null; go('#/loyalty', true); toast('Card deleted'); }, 'danger');
+  },
+  lRules: function () {
+    var R = lRules();
+    modal({ title: 'Stamp card rules', html: '<div style="display:flex;flex-direction:column;gap:12px;margin-bottom:8px">' +
+      '<div class="field"><label for="rNeed">Stamps for a free treat</label><input class="input" id="rNeed" type="number" inputmode="numeric" min="2" max="10" value="' + R.need + '"></div>' +
+      '<div class="field"><label for="rCap">Free treat worth up to (€)</label><input class="input" id="rCap" inputmode="decimal" value="' + R.cap + '"></div>' +
+      '<div class="field"><label for="rMin">Orders get a stamp from (€)</label><input class="input" id="rMin" inputmode="decimal" value="' + R.min + '"><span class="hint">For website and WhatsApp orders, added when you finish the order. At the truck you decide.</span></div></div>',
+      buttons: [{ label: 'Save rules', fn: function () {
+        var n = Math.max(2, Math.min(10, parseInt($('#rNeed').value, 10) || 5)), cap = Math.max(0, num($('#rCap').value) || 0), min = Math.max(0, num($('#rMin').value) || 0);
+        db.loyaltyRules = { need: n, cap: cap, min: min }; saveSetting('loyalty', db.loyaltyRules); rerender(); toast('Rules saved');
+      } }, { label: 'Cancel', kind: 'ghost' }] });
+  }
+};
+
 /* ---------- actions ---------- */
 /* Marking an order done: settle any balance (method + date), or confirm it was paid in full. */
 function finishOrder(o) {
   var done = o.mode === 'delivery' ? 'Delivered' : 'Collected', due = pendingAmt(o);
-  var finished = function () { toast(o.name + ': ' + done); rerender(); };
+  var finished = function () { var st = autoStamp(o); toast(o.name + ': ' + done + (st ? ' · ' + st : '')); rerender(); };
   if (due > 0) {
     var dep = depositOf(o);
     openPayModal('Finish order · pending payment', o.name + ' · ' + money(collected(o)) + ' deposit of ' + totalLabel(o) + '. How did they pay the remaining ' + money(due) + '?', due, function (x) {
@@ -2042,6 +2254,7 @@ var ACT = {
   }
 };
 Object.keys(SITE_ACT).forEach(function (k) { ACT[k] = SITE_ACT[k]; });
+Object.keys(LOYAL_ACT).forEach(function (k) { ACT[k] = LOYAL_ACT[k]; });
 function legacyOrders() {
   if (!CLOUD) return [];
   try { if (store.getItem('sbs.legacy.uploaded')) return []; var d = JSON.parse(store.getItem(LEGACY_KEY)); return (d && d.orders || []).filter(function (o) { return !o.sample; }); } catch (e) { return []; }
@@ -2101,6 +2314,13 @@ document.addEventListener('click', function (e) {
 });
 document.addEventListener('input', function (e) {
   var t = e.target;
+  if (t.dataset.field === 'lq') {
+    ui.lq = t.value;
+    var tl = document.createElement('div'); tl.innerHTML = viewLoyalty();
+    var nll = tl.querySelector('#llist'), oll = $('#llist'); if (nll && oll) oll.innerHTML = nll.innerHTML;
+    return;
+  }
+  if (t.dataset.cd && ui.cDraft) { ui.cDraft[t.dataset.cd] = t.value; return; }
   if (t.dataset.field === 'q') {
     ui.q = t.value;
     var tmp = document.createElement('div'); tmp.innerHTML = viewOrders();
@@ -2138,7 +2358,7 @@ document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !d
 document.addEventListener('submit', function (e) { if (e.target.id === 'loginForm') { e.preventDefault(); ACT.login(); } });
 
 /* ---------- start ---------- */
-if (window.SBS_PREVIEW && !store.getItem('sbs.preview.seeded13')) {
+if (window.SBS_PREVIEW && !store.getItem('sbs.preview.seeded14')) {
   db.orders = sampleOrders();
   db.orders[3].paidAmount = 20; db.orders[3].paid = false; db.orders[3].payments = [{ amount: 20, date: today(), parts: [{ method: 'Revolut', amount: 20 }] }];
   if (db.orders[2]) { db.orders[2].discount = { type: 'percent', value: 10, note: 'Friends & family' }; }
@@ -2151,7 +2371,34 @@ if (window.SBS_PREVIEW && !store.getItem('sbs.preview.seeded13')) {
     { id: 'p3', title: 'Christmas market set-up', kind: 'Event', date: addDays(today(), 7), time: '08:00', place: 'Temple Bar', notes: 'Bring the banner and card reader', remind: { week: true, day: true, on: true }, done: false },
     { id: 'p4', title: 'Renew food stall insurance', kind: 'Other', date: addDays(today(), 20), time: '', place: '', notes: '', remind: { week: true, day: false, on: true }, done: false }
   ];
-  save(); try { store.setItem('sbs.preview.seeded13', '1'); } catch (e) {}
+  /* sample stamp cards, matching the sample customers and their orders */
+  (function () {
+    var now = Date.now(), H = 3600000, D = 24 * H;
+    function at(ms) { return new Date(ms).toISOString(); }
+    function ord(name) { for (var i = 0; i < db.orders.length; i++) if (db.orders[i].name === name) return db.orders[i]; return null; }
+    function card(name, phone, extra, events, pin, rewards) {
+      var first = Math.min.apply(null, events.filter(function (e) { return e[1] !== 'join'; }).map(function (e) { return e[0]; }));
+      events.forEach(function (e) { if (e[1] === 'join') e[0] = first - 60000; });
+      var hist = events.map(function (e) { return Object.assign({ at: at(e[0]), k: e[1] }, e[2] ? { ref: e[2] } : null); }).sort(function (x, y) { return x.at < y.at ? 1 : -1; });
+      var st = 0; hist.slice().reverse().forEach(function (h) { if (h.k === 'stamp') st++; else if (h.k === 'undo') st--; else if (h.k === 'redeem') st = 0; });
+      return { id: newId(), token: newToken(), name: name, phone: normPhone(phone), hasPin: !!pin, stamps: st, rewards: rewards || 0, history: hist, createdAt: hist.length ? hist[hist.length - 1].at : at(now), sample: true };
+    }
+    function oAt(o, h) { return parseIso(o.date).getTime() + (h || 18) * H; }
+    /* a visit n days ago at a sensible daytime hour (h = 13.5 means 1:30 pm) */
+    function dAt(n, h) { return parseIso(addDays(today(), -n)).getTime() + h * H; }
+    var ro = ord('Rohan Iyer'), ka = ord('Kavya Pillai'), dk = ord('Divya Krishnan'), nw = ord('Niamh Walsh'), gd = ord('Gráinne Doyle');
+    db.cards = [
+      card('Kavya Pillai', '089 000 1113', 0, [[dAt(70, 12.5), 'join'], [dAt(70, 14), 'stamp'], [dAt(56, 11.75), 'stamp'], [dAt(42, 13.25), 'stamp'], [dAt(35, 15.5), 'stamp'], [oAt(ka, 18.5), 'stamp', ka && ka.ref]]),
+      card('Divya Krishnan', '087 000 1315', 0, [[dAt(120, 12), 'join'], [dAt(120, 13.5), 'stamp'], [dAt(105, 11.25), 'stamp'], [dAt(98, 14.75), 'stamp'], [dAt(84, 12.25), 'stamp'], [dAt(77, 13), 'stamp'], [dAt(63, 15.25), 'redeem'], [dAt(49, 11.5), 'stamp'], [oAt(dk, 20.5), 'stamp', dk && dk.ref], [dAt(14, 14.25), 'stamp']], true, 1),
+      card('Aoife Kelly', '083 000 6606', 0, [[dAt(60, 12.75), 'join'], [dAt(60, 13.75), 'stamp'], [dAt(46, 11), 'stamp'], [dAt(25, 14.5), 'stamp'], [dAt(11, 12.5), 'stamp']]),
+      card('Rohan Iyer', '087 000 9909', 0, [[oAt(ro, 17.5), 'join'], [oAt(ro, 17.5), 'stamp', ro && ro.ref], [dAt(2, 15), 'stamp']]),
+      card('Gráinne Doyle', '086 000 1012', 0, [[oAt(gd, 19.5), 'join'], [oAt(gd, 19.5), 'stamp', gd && gd.ref]]),
+      card('Niamh Walsh', '086 000 8808', 0, [[oAt(nw, 19), 'join'], [oAt(nw, 19), 'stamp', nw && nw.ref]]),
+      card('Fiona Gallagher', '083 000 1416', 0, [[dAt(9, 13.5), 'join'], [dAt(9, 12), 'stamp'], [dAt(2, 14), 'stamp']])
+    ];
+    db.loyaltyRules = { need: 5, cap: 5, min: 5 };
+  })();
+  save(); try { store.setItem('sbs.preview.seeded14', '1'); } catch (e) {}
 }
 if (!MEM && !location.hash) { try { history.replaceState(null, '', '#/orders'); } catch (e) {} }
 if (CLOUD) {
