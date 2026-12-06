@@ -515,36 +515,41 @@ button.owe{width:100%;border-left:0;border-right:0;border-bottom:0;background:no
 .qs-done>svg{flex:none}
 .qs-done .btn{flex:none}
 
-/* ---------- stamp card look: rubber stamps (2.9.6) ---------- */
+/* ---------- stamp card look: our logo as the stamp (2.9.6) ---------- */
 .stamps{display:flex;gap:6px;margin-top:8px;flex-wrap:nowrap}
-.stamps .st{position:relative;flex:none;width:28px;height:28px;border-radius:50%;border:1.5px dashed #D2B286;background:rgba(255,255,255,.75);display:grid;place-items:center;color:#C4A273;font-style:normal}
+.stamps .st,.stamps.big .st{position:relative;flex:none;width:30px;height:30px;border-radius:50%;border:1.5px dashed #D2B286;background:#FFF8EC;display:grid;place-items:center;color:#C4A273;font-style:normal;box-shadow:none}
 .stamps .st .num{font-size:11px;font-weight:700}
-.stamps .st.on,.stamps.big .st.on{border-color:transparent;background:transparent}
-.stamps .st.on .num{display:none}
-.stamps .st svg.ink{position:absolute;inset:-2px;width:calc(100% + 4px);height:calc(100% + 4px);color:#7A3B05;mix-blend-mode:multiply}
-.stamps .st svg.ink.gold{color:#E07800}
-.stamps .st.gift{border-style:solid;border-color:#B98A55;color:var(--brown)}
-.stamps .st.gift.on{border-color:transparent;background:transparent;color:inherit}
-.stamps .gi{display:flex;flex-direction:column;align-items:center;gap:2px;line-height:1}
-.stamps .st .gi svg{width:14px;height:14px}
-/* big card: a 3 x 2 grid of stamp spots */
-.stamps.big{display:grid;grid-template-columns:repeat(3,1fr);gap:14px 18px;margin:16px 4px 6px;justify-items:center}
-.stamps.big .st{width:100%;max-width:92px;height:auto;aspect-ratio:1;border-width:2px;background:rgba(255,255,255,.55)}
-.stamps.big .st .num{font-size:20px;font-weight:800;color:#D9BE95}
-.stamps.big .st svg.ink{inset:-6%;width:112%;height:112%}
-.stamps.big .st .gi svg{width:30%;height:30%;min-width:24px;min-height:24px}
-.stamps.big .gi{width:100%}
-.stamps.big .gi small{font-size:10px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;margin-top:4px}
-.stamps.big .st.gift:not(.on){border:2px solid #C79A62;background:#FFF3DE}
-.scard{position:relative;border-radius:24px;padding:18px 16px 16px;background:radial-gradient(120% 80% at 0% 0%,#FFFBF2 0%,#F8E9CF 55%,#F1DCB6 100%);border:1.5px solid #E6C893;box-shadow:0 14px 34px rgba(109,59,0,.16),inset 0 0 0 5px rgba(255,255,255,.45)}
-.scard .perf{position:relative;height:0;border-top:2px dashed #DDBF8F;margin:14px -16px 4px}
-.scard .perf::before,.scard .perf::after{content:"";position:absolute;top:-11px;width:20px;height:20px;border-radius:50%;background:var(--cream);border:1.5px solid #E6C893}
-.scard .perf::before{left:-11px;clip-path:inset(0 0 0 50%)}
-.scard .perf::after{right:-11px;clip-path:inset(0 50% 0 0)}
-.scard-top img{border-radius:12px}
-.scard-msg{text-align:center}
-.scard-sub{text-align:center}
+.stamps .st.on,.stamps.big .st.on{border:1.5px solid #E9C995;background:#FFF8EC}
+.stamps .lstamp{width:92%;height:92%;object-fit:contain;filter:drop-shadow(0 1px 1px rgba(79,42,0,.25))}
+.stamps .st.gift,.stamps.big .st.gift{border:1.5px solid #B98A55;background:#FFF0D6;color:var(--brown)}
+.stamps .st.gift.on,.stamps.big .st.gift.on{background:var(--brown);border-color:#FFC766;color:#FFD37A;box-shadow:0 0 0 3px rgba(255,199,102,.35)}
+.stamps .gi,.stamps .treat{display:flex;flex-direction:column;align-items:center;gap:2px;line-height:1.05;text-align:center}
+.stamps .st .gi svg,.stamps .st .treat svg{width:15px;height:15px}
+/* big card: brand orange with our doodle pattern, 3 x 2 cream spots */
+.scard{position:relative;overflow:hidden;border-radius:24px;padding:16px;background:#FF9900;border:0;box-shadow:0 14px 34px rgba(109,59,0,.22)}
+.scard::before{content:"";position:absolute;inset:0;background:url(pat.png) center/230px repeat;opacity:.38;pointer-events:none}
+.scard>*{position:relative}
+.scard-top{display:flex;align-items:center;gap:12px}
+.scard-top img{border-radius:12px;box-shadow:0 0 0 2px rgba(255,255,255,.7)}
+.scard-top small{color:#5A2E00;opacity:.85}
+.scard-top b{color:#3B1E00}
+.scard .perf{position:relative;height:0;border-top:2px dashed rgba(79,42,0,.35);margin:14px 0 4px}
+.scard .perf::before,.scard .perf::after{display:none}
+.stamps.big{display:grid;grid-template-columns:repeat(3,1fr);gap:12px 16px;margin:14px 2px 4px;justify-items:center}
+.stamps.big .st{width:100%;max-width:92px;height:auto;aspect-ratio:1;border:2px dashed rgba(79,42,0,.35);background:rgba(255,248,236,.92)}
+.stamps.big .st .num{font-size:22px;font-weight:800;color:rgba(109,59,0,.3)}
+.stamps.big .st.on{border:2px solid #FFF8EC;background:#FFF8EC;box-shadow:0 3px 10px rgba(79,42,0,.22)}
+.stamps.big .lstamp{width:84%;height:84%}
+.stamps.big .st.gift{border:2px solid #6D3B00;background:#FFF0D6}
+.stamps.big .st.gift.on{border:2px solid #FFC766}
+.stamps.big .st .gi svg,.stamps.big .st .treat svg{width:30%;height:auto;min-width:22px}
+.stamps.big .gi small,.stamps.big .treat small{font-size:10px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;margin-top:3px}
+.scard-msg{text-align:center;color:#3B1E00}
+.scard-sub{text-align:center;color:#5A2E00}
+.sheet-card{background:#FF9900 url(pat.png) center/230px repeat;border:0;border-radius:18px;padding:6px 12px 12px;margin-bottom:12px}
 .sheet-card .stamps.big{margin:10px 0 4px}
+.sheet-count{color:#3B1E00}
+.sheet-count b,.sheet-count span{color:#3B1E00}
 /* quick stamp result: stacked so nothing overlaps */
 .qs-hit{display:flex;flex-direction:column;align-items:stretch;gap:10px}
 .qs-who{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
