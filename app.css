@@ -557,3 +557,13 @@ button.owe{width:100%;border-left:0;border-right:0;border-bottom:0;background:no
 .qs-who span{flex:none;font-size:13px;font-weight:700;color:var(--brown)}
 .qs-hit .stamps{margin-top:0}
 .lrow .stamps .st{width:26px;height:26px}
+
+/* ---------- cake builder in Add items (2.9.7) ---------- */
+.cbuild{display:flex;flex-direction:column;gap:10px}
+.cb-check{display:flex;align-items:center;gap:10px;font-size:15px;min-height:40px}
+.cb-check input{width:22px;height:22px;accent-color:var(--brown);flex:none}
+.cb-check em,.cbuild .chip small{font-style:normal;color:var(--muted);font-weight:600;font-size:12px}
+.cb-sum{background:var(--cream);border:1px solid var(--line);border-radius:14px;padding:10px 12px;display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted)}
+.cb-sum>div{display:flex;justify-content:space-between;gap:10px}
+.cb-sum .cb-tot{margin-top:4px;padding-top:8px;border-top:1px dashed var(--line);font-size:15px;color:var(--ink);font-weight:700}
+.cb-sum .cb-tot b{font-size:18px;color:var(--brown-2)}

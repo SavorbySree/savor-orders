@@ -6,7 +6,7 @@
 var LEGACY_KEY = 'sbs.data.v1', DRAFT_KEY = 'sbs.draft.v1';
 var CLOUD = !!(window.SBS_CONFIG && window.SBS_CONFIG.url && window.supabase && window.supabase.createClient);
 var KEY = CLOUD ? 'sbs.cloud.v1' : LEGACY_KEY;
-var VERSION = '2.9.6';
+var VERSION = '2.9.7';
 var SLOTS = ['5–6 pm', '6–7 pm', '7–8 pm', '8–9 pm', '9–10 pm', '10–11 pm'];
 var SOURCES = [['whatsapp', 'WhatsApp'], ['instagram', 'Instagram'], ['website', 'Website'], ['phone', 'Phone call'], ['market', 'Market'], ['other', 'Other']];
 var STATUS = { pending: 'To confirm', confirmed: 'Confirmed', ready: 'Ready', delivered: 'Delivered', cancelled: 'Cancelled' };
@@ -744,6 +744,54 @@ function viewForm(key) {
     '</main><div class="bar"><div class="sum big" style="border:0;margin:0;padding:0"><span>Total</span><span id="fTotal">' + esc(totalLabel(d)) + '</span></div><button class="btn block" data-act="saveOrder">' + I.check + (isNew ? 'Save order' : 'Save changes') + '</button></div>';
 }
 
+/* ---------- Cake builder: the same choices customers have on the website ----------
+   size, flavour (or two flavours), finish, add-ons -> one line with the full price */
+var CAKE_FINISHES = ['Fresh cream cake', 'Buttercream cake', 'Naked cake', 'Ganache cake', 'Fondant cake'];
+function addonItem(id) { var it = getItem('addon-' + id); return it && it.options && it.options[0] ? it : null; }
+function addonPrice(id, dflt) { var it = addonItem(id); return it ? num(it.options[0].price) : dflt; }
+function cakeExtras() { return db.menu.filter(function (it) { return it.cat === 'Add-ons' && it.active !== false && !/^addon-(twoflav|fondant)$/.test(it.id) && it.options && it.options[0]; }); }
+function cakeState(inCat) {
+  var b = ui.cb || (ui.cb = { f1: '', f2: '', two: false, fin: 0, add: {} });
+  var ids = inCat.map(function (it) { return it.id; });
+  if (ids.indexOf(b.f1) < 0) b.f1 = ids[0] || '';
+  if (ids.indexOf(b.f2) < 0) b.f2 = ids[1] || ids[0] || '';
+  return b;
+}
+function cakeCalc(inCat, ops, si) {
+  var b = cakeState(inCat), sop = ops[si], base = num(sop.price), custom = !base;
+  var it1 = getItem(b.f1), it2 = b.two ? getItem(b.f2) : null;
+  var ex = function (it) { return it && it.options[si] ? Math.max(0, num(it.options[si].price) - base) : 0; };
+  var prem = custom ? 0 : Math.max(ex(it1), ex(it2));
+  var kgm = /([\d.]+)\s*kg/i.exec(sop.note || ''), kg = kgm ? +kgm[1] : 1;
+  var fin = CAKE_FINISHES[b.fin] || CAKE_FINISHES[0], fond = !custom && /fondant/i.test(fin) ? addonPrice('fondant', 5) * Math.round(kg / 0.5) : 0;
+  var two = b.two ? addonPrice('twoflav', 5) : 0, adds = cakeExtras().filter(function (a) { return b.add[a.id]; });
+  var addSum = adds.reduce(function (t, a) { return t + num(a.options[0].price); }, 0);
+  var short = function (it) { return it ? it.name.replace(/ Cake\b/g, '') : ''; };
+  return {
+    price: custom ? 0 : Math.round((base + prem + two + fond + addSum) * 100) / 100,
+    name: short(it1) + (it2 ? ' + ' + short(it2) : '') + ' cake',
+    option: (custom ? 'Custom cake' : sop.label) + ' · ' + fin + (adds.length ? ' · ' + adds.map(function (a) { return a.name; }).join(', ') : ''),
+    parts: custom ? [] : [[sop.label + ' cake', base], prem ? ['Premium flavour', prem] : null, two ? ['Two flavours', two] : null, fond ? ['Fondant finish', fond] : null].concat(adds.map(function (a) { return [a.name, num(a.options[0].price)]; })).filter(Boolean),
+    menuId: it2 ? null : (it1 ? it1.id : null), custom: custom
+  };
+}
+function cakeBuilder(inCat, ops, si) {
+  var b = cakeState(inCat), sop = ops[si], base = num(sop.price), c = cakeCalc(inCat, ops, si);
+  var opt = function (sel) { return function (it) { var e = base ? num(it.options[si].price) - base : 0; return '<option value="' + esc(it.id) + '"' + (it.id === sel ? ' selected' : '') + '>' + esc(it.name) + (e > 0 ? ' (+' + money(e) + ')' : '') + '</option>'; }; };
+  var cl = inCat.filter(function (it) { return !(base && num(it.options[si].price) > base); }), pr = inCat.filter(function (it) { return base && num(it.options[si].price) > base; });
+  var sel = function (key, v) { return '<select class="input" data-cb="' + key + '" aria-label="' + (key === 'f1' ? 'Flavour' : 'Second flavour') + '">' + (cl.length && pr.length ? '<optgroup label="Classic flavours">' + cl.map(opt(v)).join('') + '</optgroup><optgroup label="Premium flavours">' + pr.map(opt(v)).join('') + '</optgroup>' : inCat.map(opt(v)).join('')) + '</select>'; };
+  return '<section class="card cbuild">' +
+    '<div class="section-title" style="margin:0">2 · Flavour</div>' + sel('f1', b.f1) +
+    '<label class="cb-check"><input type="checkbox" data-cb="two"' + (b.two ? ' checked' : '') + '><span>Two flavours <em>+' + money(addonPrice('twoflav', 5)) + '</em></span></label>' +
+    (b.two ? sel('f2', b.f2) : '') +
+    '<div class="section-title" style="margin:6px 0 0">3 · Finish</div><div class="wrap-chips">' + CAKE_FINISHES.map(function (f, i) {
+      return '<button class="chip" data-act="cbFin" data-v="' + i + '" aria-pressed="' + (b.fin === i) + '">' + esc(f.replace(/ cake$/, '')) + (/fondant/i.test(f) ? ' <small>+' + money(addonPrice('fondant', 5)) + '/0.5 kg</small>' : '') + '</button>'; }).join('') + '</div>' +
+    (cakeExtras().length ? '<div class="section-title" style="margin:6px 0 0">4 · Add-ons</div>' + cakeExtras().map(function (a) {
+      return '<label class="cb-check"><input type="checkbox" data-cb="add" data-id="' + esc(a.id) + '"' + (b.add[a.id] ? ' checked' : '') + '><span>' + esc(a.name) + ' <em>+' + money(num(a.options[0].price)) + '</em></span></label>'; }).join('') : '') +
+    '<div class="cb-sum">' + c.parts.map(function (p) { return '<div><span>' + esc(p[0]) + '</span><span>' + money(p[1]) + '</span></div>'; }).join('') +
+      '<div class="cb-tot"><span>' + esc(c.name) + '</span><b>' + (c.custom ? 'Quote' : money(c.price)) + '</b></div></div>' +
+    '<button class="btn block" data-act="cbAdd">' + I.plus + 'Add this cake</button></section>';
+}
 function viewPicker(key) {
   var d = ensureDraft(key);
   if (!d) { go('#/orders', true); return null; }
@@ -765,14 +813,14 @@ function viewPicker(key) {
     items = '<section class="card pick-size"><div class="section-title" style="margin:0 0 8px">1 · Size</div><div class="size-row" role="group" aria-label="Size">' + ops.map(function (o, i) {
         return '<button class="size-btn" data-act="pickSize" data-v="' + i + '" aria-pressed="' + (i === si) + '"><b>' + esc(o.label) + '</b><span>' + (o.price ? 'from ' + money(o.price) : 'Quote') + '</span></button>'; }).join('') + '</div>' +
         (sop.note ? '<p class="hint" style="margin:8px 0 0">' + esc(sop.note) + '</p>' : '') + '</section>' +
-      '<section class="card pick-flav"><div class="section-title" style="margin:0 0 4px">2 · Flavour <small>' + esc(sop.label) + '</small></div>' + (function () {
+      (cat === 'Cakes' ? cakeBuilder(inCat, ops, si) : '<section class="card pick-flav"><div class="section-title" style="margin:0 0 4px">2 · Flavour <small>' + esc(sop.label) + '</small></div>' + (function () {
         var cl = inCat.filter(function (it) { return num(it.options[si].price) - sop.price <= 0; }), pr = inCat.filter(function (it) { return num(it.options[si].price) - sop.price > 0; });
         return cl.length && pr.length ? [['Classic flavours', cl], ['Premium flavours', pr]] : [['', inCat]];
       })().map(function (grp) { return (grp[0] ? '<div class="flav-head">' + grp[0] + '</div>' : '') + grp[1].map(function (it) {
         var n = inCart[it.id + '|' + sop.label] || 0;
         var ex = num(it.options[si].price) - sop.price;
         return '<div class="flav-row"><span class="grow">' + esc(it.name) + (ex > 0 ? ' <em class="xtra">+' + money(ex) + '</em>' : '') + '</span><button class="add-btn' + (n ? ' on' : '') + '" data-act="pickAdd" data-id="' + it.id + '" data-o="' + si + '" aria-label="Add ' + esc(it.name + ' ' + sop.label) + '">' + (n ? 'Added ' + n : 'Add') + '</button></div>';
-      }).join(''); }).join('') + '</section>';
+      }).join(''); }).join('') + '</section>');
   } else items = inCat.map(function (it) {
     return '<div class="card pick-item"><div class="nm">' + esc(it.name) + '</div>' + (it.includes && it.includes.length > 1 ? '<div style="font-size:12px;color:var(--muted)">' + esc(it.includes.join(' · ')) + '</div>' : '') +
       '<div class="pick-opts">' + it.options.map(function (op, oi) {
@@ -2209,6 +2257,14 @@ var ACT = {
   },
   pickCat: function (el) { ui.pickCat = el.dataset.v; rerender(); },
   pickSize: function (el) { ui.pickSize = +el.dataset.v; rerender(); },
+  cbFin: function (el) { if (ui.cb) { ui.cb.fin = +el.dataset.v; rerender(); } },
+  cbAdd: function () {
+    var inCat = db.menu.filter(function (it) { return it.active && it.cat === 'Cakes'; }); if (!inCat.length || !draft) return;
+    var ops = inCat[0].options.map(function (o, i) { return { label: o.label, note: o.note, price: Math.min.apply(null, inCat.map(function (it) { return num(it.options[i].price); })) }; });
+    var si = Math.min(ui.pickSize || 0, ops.length - 1), c = cakeCalc(inCat, ops, si);
+    draft.items.push({ menuId: c.menuId, name: c.name, option: c.option, price: c.price, qty: 1 });
+    ui.cb = null; saveDraft(); rerender(); toast('Added ' + c.name + (c.custom ? ' (price to quote)' : ' · ' + money(c.price)));
+  },
   pickAdd: function (el) {
     var it = getItem(el.dataset.id), op = it.options[+el.dataset.o];
     var ex = null; draft.items.forEach(function (l) { if (l.menuId === it.id && (l.option === op.label || l.option.indexOf(op.label + ' · ') === 0)) ex = l; });
@@ -2501,6 +2557,7 @@ document.addEventListener('change', function (e) {
   var pf = e.target.getAttribute && e.target.getAttribute('data-photo');
   if (pf) { var fl = e.target.files; addPhotos(fl, pf === 'gallery' ? null : pf); e.target.value = ''; return; }
   var t = e.target;
+  if (t.dataset && t.dataset.cb && ui.cb) { var k = t.dataset.cb; if (k === 'add') ui.cb.add[t.dataset.id] = t.checked; else ui.cb[k] = t.type === 'checkbox' ? t.checked : t.value; rerender(); return; }
   if (t.dataset.draft && draft && (t.type === 'checkbox' || t.tagName === 'SELECT' || t.type === 'date')) { draft[t.dataset.draft] = t.type === 'checkbox' ? t.checked : t.value; saveDraft(); if (t.type !== 'checkbox') rerender(); }
 });
 document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !document.getElementById('modal').hidden) closeModal(); });
