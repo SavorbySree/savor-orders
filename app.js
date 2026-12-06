@@ -1602,11 +1602,41 @@ function autoStamp(o) {
   var m = addStamp(c, o.ref);
   return m ? 'stamp card ' + c.stamps + '/' + R.need : '';
 }
+/* Rubber-stamp artwork for stamp cards: each stamp is an inked ring with the brand name around a cookie,
+   slightly tilted, with rough ink edges (filter #sbsInk, defined once on the page). */
+var STAMP_TILT = [-11, 7, -4, 12, -8, 5, -13, 9, -3, 10];
+var COOKIE = '<path d="M63.5 47.5a14 14 0 1 1-11-11.2 4.6 4.6 0 0 0 5.2 5.4 4.6 4.6 0 0 0 5.8 5.8z" stroke-width="3.6" stroke-linejoin="round"/>' +
+  '<g stroke="none" fill="currentColor"><circle cx="44" cy="45" r="2.6"/><circle cx="53" cy="55" r="2.6"/><circle cx="43.5" cy="56" r="2.2"/><circle cx="54.5" cy="46.5" r="1.8"/><circle cx="48.5" cy="50" r="1.6"/></g>';
+var GIFT = '<g stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"><rect x="36" y="44" width="28" height="7" rx="1.5"/><path d="M38.5 51v13.5h23V51M50 44v20.5"/><path d="M50 44c-2-5-9-8-10.5-4s5.5 4 10.5 4zM50 44c2-5 9-8 10.5-4s-5.5 4-10.5 4z"/></g>';
+function inkStamp(i, mini, gift) {
+  var r = STAMP_TILT[i % STAMP_TILT.length];
+  var ring = mini
+    ? '<circle cx="50" cy="50" r="43" stroke-width="7"/>'
+    : '<circle cx="50" cy="50" r="44" fill="currentColor" fill-opacity=".07" stroke="none"/><circle cx="50" cy="50" r="46" stroke-width="5"/><circle cx="50" cy="50" r="31.5" stroke-width="2.4"/>' +
+      '<text font-size="11" font-weight="800" fill="currentColor" stroke="none" font-family="Montserrat,Arial,sans-serif"><textPath href="#sbsArc" textLength="232" lengthAdjust="spacing">' +
+      (gift ? 'FREE TREAT ★ ON US ★ FREE TREAT ★ ON US ★' : 'SAVOR BY SREE ★ SWEET ATELIER ★') + '</textPath></text>';
+  return '<svg class="ink' + (gift ? ' gold' : '') + '" viewBox="0 0 100 100" style="transform:rotate(' + r + 'deg)" aria-hidden="true">' +
+    '<g filter="url(#sbsInk)" fill="none" stroke="currentColor">' + ring +
+    '<g transform="' + (mini ? 'translate(50 50) scale(1.35) translate(-50 -50)' : '') + '">' + (gift ? GIFT : COOKIE) + '</g></g></svg>';
+}
+var STAMP_DEFS = '<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs>' +
+  '<path id="sbsArc" d="M50 50m-38.5 0a38.5 38.5 0 1 1 77 0a38.5 38.5 0 1 1-77 0"/>' +
+  '<filter id="sbsInk" x="-8%" y="-8%" width="116%" height="116%" color-interpolation-filters="sRGB">' +
+  '<feTurbulence type="fractalNoise" baseFrequency="0.06" numOctaves="2" seed="4" result="w"/>' +
+  '<feDisplacementMap in="SourceGraphic" in2="w" scale="2.6" xChannelSelector="R" yChannelSelector="G" result="d"/>' +
+  '<feTurbulence type="fractalNoise" baseFrequency="0.75" numOctaves="1" seed="11" result="s"/>' +
+  '<feColorMatrix in="s" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  -2.4 0 0 0 2.05" result="m"/>' +
+  '<feComposite in="d" in2="m" operator="in"/></filter></defs></svg>';
+function inkDefs() { if (!document.getElementById('sbsInk')) document.body.insertAdjacentHTML('beforeend', STAMP_DEFS); }
 function stampRow(c, big) {
-  var R = lRules(), h = '';
-  for (var i = 0; i < R.need; i++) h += '<i class="st' + (i < c.stamps ? ' on' : '') + '">' + (i < c.stamps ? I.check : '<span>' + (i + 1) + '</span>') + '</i>';
-  h += '<i class="st gift' + (cardReady(c) ? ' on' : '') + '">' + I.gift + '</i>';
-  return '<div class="stamps' + (big ? ' big' : '') + '" role="img" aria-label="' + c.stamps + ' of ' + R.need + ' stamps' + (cardReady(c) ? ', free treat ready' : '') + '">' + h + '</div>';
+  inkDefs();
+  var R = lRules(), h = '', full = cardReady(c);
+  for (var i = 0; i < R.need; i++) {
+    var on = i < c.stamps;
+    h += '<i class="st' + (on ? ' on' : '') + '"><span class="num">' + (i + 1) + '</span>' + (on ? inkStamp(i, !big) : '') + '</i>';
+  }
+  h += '<i class="st gift' + (full ? ' on' : '') + '">' + (full ? inkStamp(R.need, !big, true) : '<span class="gi">' + I.gift + (big ? '<small>On us</small>' : '') + '</span>') + '</i>';
+  return '<div class="stamps' + (big ? ' big' : '') + '" role="img" aria-label="' + c.stamps + ' of ' + R.need + ' stamps' + (full ? ', free treat ready' : '') + '">' + h + '</div>';
 }
 function bigCount(c) { var R = lRules(); return cardReady(c) ? '<span class="lbig ready">' + I.gift + '<small>Treat ready</small></span>' : '<span class="lbig"><b>' + c.stamps + '<i>/' + R.need + '</i></b><small>stamps</small></span>'; }
 function cardState(c) { var R = lRules(); return cardReady(c) ? '<span class="pill p-ready">Treat ready</span>' : '<span class="lcount">' + c.stamps + '/' + R.need + '</span>'; }
@@ -1734,9 +1764,9 @@ function quickOut() {
   if (last) return '<div class="qs-done">' + I.check + '<span class="grow"><b>' + esc(last.name.split(' ')[0]) + '</b> is on ' + last.stamps + '/' + R.need + '</span><a class="btn sm wa" href="' + esc(waUrl(last.phone, cardMsg(last))) + '" target="_blank" rel="noopener">' + I.wa + 'Tell them</a></div>';
   if (d.length < 9) return '<p class="qs-hint">Existing customer: they get a stamp. New customer: they get a card with their first stamp, and WhatsApp opens with their link.</p>';
   var c = cardFor(ui.qs);
-  if (c) return '<div class="qs-hit"><div class="grow"><b>' + esc(c.name) + '</b>' + stampRow(c) + '</div>' + (cardReady(c)
-      ? '<button class="btn" data-act="lRedeem" data-id="' + c.id + '">' + I.gift + 'Give treat</button>'
-      : '<button class="btn" data-act="qsStamp" data-id="' + c.id + '">' + I.plus + 'Stamp ' + (c.stamps + 1) + '/' + R.need + '</button>') + '</div>';
+  if (c) return '<div class="qs-hit"><div class="qs-who"><b>' + esc(c.name) + '</b><span>' + (cardReady(c) ? 'Treat ready' : c.stamps + ' of ' + R.need + ' stamps') + '</span></div>' + stampRow(c) + (cardReady(c)
+      ? '<button class="btn block" data-act="lRedeem" data-id="' + c.id + '">' + I.gift + 'Give free treat</button>'
+      : '<button class="btn block" data-act="qsStamp" data-id="' + c.id + '">' + I.plus + 'Add stamp ' + (c.stamps + 1) + ' of ' + R.need + '</button>') + '</div>';
   return '<div class="qs-new"><p><b>New customer.</b> Ask: “Can we keep your name and number for your stamp card?”</p>' +
     '<input class="input" id="qsName" data-field="qsn" placeholder="Their name" autocomplete="off" value="' + esc(ui.qsn || '') + '">' +
     '<button class="btn block" data-act="qsNew">' + I.wa + 'Create card with 1 stamp</button></div>';
@@ -1776,7 +1806,7 @@ function viewCard(id) {
   }).join('');
   return topBack(c.name, 'Stamp card', '<a class="btn sm ghost" href="#/card/edit/' + c.id + '">Edit</a>') +
     '<main class="has-bar">' +
-    '<section class="scard"><div class="scard-top"><img src="logo.jpg" alt="" width="40" height="40"><div><small>Savor by Sree · Stamp card</small><b>' + esc(c.name) + '</b></div></div>' + stampRow(c, true) +
+    '<section class="scard"><div class="scard-top"><img src="logo.jpg" alt="" width="44" height="44"><div><small>Savor by Sree · Stamp card</small><b>' + esc(c.name) + '</b></div></div><div class="perf" aria-hidden="true"></div>' + stampRow(c, true) +
       '<p class="scard-msg">' + (cardReady(c) ? 'Card full! Their next treat is on us, up to ' + money(R.cap) + '.' : (R.need - c.stamps) + ' more stamp' + (R.need - c.stamps === 1 ? '' : 's') + ' to a free treat (up to ' + money(R.cap) + ').') + '</p>' +
       (c.rewards ? '<p class="scard-sub">' + c.rewards + ' free treat' + (c.rewards > 1 ? 's' : '') + ' given so far</p>' : '') + '</section>' +
     '<div class="btns">' + (c.stamps > 0 ? '<button class="btn ghost" data-act="lUndo" data-id="' + c.id + '">Remove last stamp</button>' : '') + '</div>' +

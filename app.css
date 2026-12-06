@@ -514,3 +514,41 @@ button.owe{width:100%;border-left:0;border-right:0;border-bottom:0;background:no
 .qs-done{display:flex;align-items:center;gap:10px;background:#EAF6EC;border-radius:12px;padding:10px 12px;font-size:14px;color:#1E5A2A}
 .qs-done>svg{flex:none}
 .qs-done .btn{flex:none}
+
+/* ---------- stamp card look: rubber stamps (2.9.6) ---------- */
+.stamps{display:flex;gap:6px;margin-top:8px;flex-wrap:nowrap}
+.stamps .st{position:relative;flex:none;width:28px;height:28px;border-radius:50%;border:1.5px dashed #D2B286;background:rgba(255,255,255,.75);display:grid;place-items:center;color:#C4A273;font-style:normal}
+.stamps .st .num{font-size:11px;font-weight:700}
+.stamps .st.on,.stamps.big .st.on{border-color:transparent;background:transparent}
+.stamps .st.on .num{display:none}
+.stamps .st svg.ink{position:absolute;inset:-2px;width:calc(100% + 4px);height:calc(100% + 4px);color:#7A3B05;mix-blend-mode:multiply}
+.stamps .st svg.ink.gold{color:#E07800}
+.stamps .st.gift{border-style:solid;border-color:#B98A55;color:var(--brown)}
+.stamps .st.gift.on{border-color:transparent;background:transparent;color:inherit}
+.stamps .gi{display:flex;flex-direction:column;align-items:center;gap:2px;line-height:1}
+.stamps .st .gi svg{width:14px;height:14px}
+/* big card: a 3 x 2 grid of stamp spots */
+.stamps.big{display:grid;grid-template-columns:repeat(3,1fr);gap:14px 18px;margin:16px 4px 6px;justify-items:center}
+.stamps.big .st{width:100%;max-width:92px;height:auto;aspect-ratio:1;border-width:2px;background:rgba(255,255,255,.55)}
+.stamps.big .st .num{font-size:20px;font-weight:800;color:#D9BE95}
+.stamps.big .st svg.ink{inset:-6%;width:112%;height:112%}
+.stamps.big .st .gi svg{width:30%;height:30%;min-width:24px;min-height:24px}
+.stamps.big .gi{width:100%}
+.stamps.big .gi small{font-size:10px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;margin-top:4px}
+.stamps.big .st.gift:not(.on){border:2px solid #C79A62;background:#FFF3DE}
+.scard{position:relative;border-radius:24px;padding:18px 16px 16px;background:radial-gradient(120% 80% at 0% 0%,#FFFBF2 0%,#F8E9CF 55%,#F1DCB6 100%);border:1.5px solid #E6C893;box-shadow:0 14px 34px rgba(109,59,0,.16),inset 0 0 0 5px rgba(255,255,255,.45)}
+.scard .perf{position:relative;height:0;border-top:2px dashed #DDBF8F;margin:14px -16px 4px}
+.scard .perf::before,.scard .perf::after{content:"";position:absolute;top:-11px;width:20px;height:20px;border-radius:50%;background:var(--cream);border:1.5px solid #E6C893}
+.scard .perf::before{left:-11px;clip-path:inset(0 0 0 50%)}
+.scard .perf::after{right:-11px;clip-path:inset(0 50% 0 0)}
+.scard-top img{border-radius:12px}
+.scard-msg{text-align:center}
+.scard-sub{text-align:center}
+.sheet-card .stamps.big{margin:10px 0 4px}
+/* quick stamp result: stacked so nothing overlaps */
+.qs-hit{display:flex;flex-direction:column;align-items:stretch;gap:10px}
+.qs-who{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+.qs-who b{font-size:17px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.qs-who span{flex:none;font-size:13px;font-weight:700;color:var(--brown)}
+.qs-hit .stamps{margin-top:0}
+.lrow .stamps .st{width:26px;height:26px}
