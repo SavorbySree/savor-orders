@@ -511,3 +511,6 @@ button.owe{width:100%;border-left:0;border-right:0;border-bottom:0;background:no
 .sc-frame{position:absolute;left:50%;top:50%;width:62%;aspect-ratio:1;transform:translate(-50%,-50%);border:3px solid var(--orange);border-radius:22px;box-shadow:0 0 0 2000px rgba(0,0,0,.35)}
 .sc-help{margin:0;text-align:center;font-size:15px;line-height:1.45}
 .scanner .btn.ghost{background:rgba(255,255,255,.1);color:#fff;border-color:rgba(255,255,255,.25)}
+.qs-done{display:flex;align-items:center;gap:10px;background:#EAF6EC;border-radius:12px;padding:10px 12px;font-size:14px;color:#1E5A2A}
+.qs-done>svg{flex:none}
+.qs-done .btn{flex:none}

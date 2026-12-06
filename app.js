@@ -1610,11 +1610,14 @@ function stampRow(c, big) {
 }
 function bigCount(c) { var R = lRules(); return cardReady(c) ? '<span class="lbig ready">' + I.gift + '<small>Treat ready</small></span>' : '<span class="lbig"><b>' + c.stamps + '<i>/' + R.need + '</i></b><small>stamps</small></span>'; }
 function cardState(c) { var R = lRules(); return cardReady(c) ? '<span class="pill p-ready">Treat ready</span>' : '<span class="lcount">' + c.stamps + '/' + R.need + '</span>'; }
-function cardMsg(c) {
-  var R = lRules(), first = (c.name || '').trim().split(/\s+/)[0];
-  return 'Hi ' + first + '! Here’s your Savor by Sree stamp card: ' + cardLink(c) + '\n\n' +
-    (cardReady(c) ? 'Your card is full, so your next treat (up to ' + money(R.cap) + ') is on us!' : 'You have ' + c.stamps + ' of ' + R.need + ' stamps. After ' + R.need + ' stamps, your next treat (up to ' + money(R.cap) + ') is on us.') +
-    '\n\nShow the QR code on your card when you visit us to collect stamps. Save the link to your home screen, or check anytime at savorbysree.com/stamps with your phone number.';
+function cardMsg(c, kind) {
+  var R = lRules(), first = (c.name || '').trim().split(/\s+/)[0], left = R.need - c.stamps, treat = 'a treat on us (up to ' + money(R.cap) + ')';
+  var more = left === 1 ? '1 more' : left + ' more';
+  if (kind === 'new') return '🎉 Hooray, ' + first + '! Savor by Sree stamp cards are here.\n' +
+    (c.stamps > 1 ? 'We’ve added ' + c.stamps + ' stamps for your past orders. ' : 'You’ve got ' + c.stamps + ' of ' + R.need + ' stamps. ') +
+    (cardReady(c) ? 'Your next treat is on us (up to ' + money(R.cap) + ')!' : more + ' = ' + treat + '!') + '\nYour card: ' + cardLink(c);
+  if (cardReady(c)) return 'Your stamp card is full, ' + first + '! 🎉 Your next treat (up to ' + money(R.cap) + ') is on us.\nYour card: ' + cardLink(c);
+  return 'Thanks for visiting, ' + first + '! 🧡 You’re on ' + c.stamps + ' of ' + R.need + ' stamps. ' + more + ' = ' + treat + '!\nYour card: ' + cardLink(c);
 }
 function loyaltyNote(o) {
   var c = cardFor(o.phone);
@@ -1629,7 +1632,7 @@ function makeCard(name, phone, st, fromOrder) {
 }
 /* opens WhatsApp straight away with the card link; the sheet is a backup if the phone blocks it */
 function sendCardLink(c, isNew) {
-  var first = c.name.split(' ')[0], wa = waUrl(c.phone, cardMsg(c)), opened = false;
+  var first = c.name.split(' ')[0], wa = waUrl(c.phone, cardMsg(c, isNew ? 'new' : '')), opened = false;
   try { var win = window.open(wa, '_blank'); if (win) { try { win.opener = null; } catch (e2) {} opened = true; } } catch (e) {}
   if (isNew) toast(first + '’s card is made' + (c.stamps ? ' with ' + c.stamps + ' stamp' + (c.stamps > 1 ? 's' : '') : ''));
   modal({ title: isNew ? 'Card created' : 'Send card link', text: opened ? 'WhatsApp is open with ' + first + '’s card link. Just press Send.' : 'Send ' + first + ' their card link so they can see their stamps anytime.',
@@ -1727,6 +1730,8 @@ function loadScript(src, ok, bad) {
 /* Quick stamp: type a number -> stamp an existing card, or make a new card with 1 stamp (and WhatsApp the link) */
 function quickOut() {
   var R = lRules(), d = String(ui.qs || '').replace(/\D/g, '');
+  var last = d.length ? null : byId(db.cards, ui.qsLast);
+  if (last) return '<div class="qs-done">' + I.check + '<span class="grow"><b>' + esc(last.name.split(' ')[0]) + '</b> is on ' + last.stamps + '/' + R.need + '</span><a class="btn sm wa" href="' + esc(waUrl(last.phone, cardMsg(last))) + '" target="_blank" rel="noopener">' + I.wa + 'Tell them</a></div>';
   if (d.length < 9) return '<p class="qs-hint">Existing customer: they get a stamp. New customer: they get a card with their first stamp, and WhatsApp opens with their link.</p>';
   var c = cardFor(ui.qs);
   if (c) return '<div class="qs-hit"><div class="grow"><b>' + esc(c.name) + '</b>' + stampRow(c) + '</div>' + (cardReady(c)
@@ -1812,7 +1817,7 @@ var LOYAL_ACT = {
   qsStamp: function (el) {
     var c = byId(db.cards, el.dataset.id); if (!c) return;
     var m = addStamp(c); if (!m) return;
-    toast(c.name.split(' ')[0] + ': ' + m); quickReset();
+    toast(c.name.split(' ')[0] + ': ' + m); ui.qsLast = c.id; quickReset();
   },
   qsNew: function () {
     var name = String(ui.qsn || '').trim().replace(/\s+/g, ' '), phone = normPhone(ui.qs);
@@ -2448,7 +2453,7 @@ document.addEventListener('click', function (e) {
 });
 document.addEventListener('input', function (e) {
   var t = e.target;
-  if (t.dataset.field === 'qs') { ui.qs = t.value; var qo = $('#qsOut'); if (qo) qo.innerHTML = quickOut(); return; }
+  if (t.dataset.field === 'qs') { ui.qs = t.value; ui.qsLast = null; var qo = $('#qsOut'); if (qo) qo.innerHTML = quickOut(); return; }
   if (t.dataset.field === 'qsn') { ui.qsn = t.value; return; }
   if (t.dataset.field === 'lq') {
     ui.lq = t.value;
