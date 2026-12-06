@@ -462,3 +462,52 @@ button.owe{width:100%;border-left:0;border-right:0;border-bottom:0;background:no
 .hrow small{color:var(--muted);font-size:12px;white-space:nowrap}
 .warn-card{background:#FFF4E0;border-color:#FFD08A}
 .warn-card p{margin:6px 0 10px;font-size:14px;line-height:1.5}
+
+/* ---------- stamp cards: quick stamp, scanner, badges (2.9.6) ---------- */
+.stamp-go{margin-left:auto;flex:none;display:flex;flex-direction:column;align-items:center;gap:2px;text-decoration:none;color:var(--brown);font-size:11px;font-weight:700;background:#fff;border:1px solid var(--line);border-radius:14px;padding:7px 10px}
+.stamp-go svg{width:20px;height:20px}
+.who .sbadge{margin-left:auto}
+.sbadge{flex:none;display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:800;padding:4px 9px;border-radius:999px;background:#FFF0D6;color:var(--brown);white-space:nowrap}
+.sbadge svg{width:13px;height:13px}
+.sbadge.ready{background:var(--brown);color:#fff}
+.sbadge.none{background:transparent;border:1px dashed #D9BF9A;color:var(--muted);font-weight:600}
+.lnote.none{align-items:center}
+.lnote.none .btn{flex:none}
+.quick{display:flex;flex-direction:column;gap:10px;border:1.5px solid #FFD08A;background:#FFFBF3}
+.qs-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.qs-head label{font-weight:800;font-size:16px;color:var(--brown-2)}
+.qs-phone{font-size:20px!important;font-weight:700;letter-spacing:.03em;height:56px}
+.qs-hint{margin:0;font-size:13px;line-height:1.45;color:var(--muted)}
+.qs-hit{display:flex;align-items:center;gap:10px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px}
+.qs-hit .grow{min-width:0}
+.qs-hit b{font-size:16px}
+.qs-hit .btn{flex:none}
+.qs-new{display:flex;flex-direction:column;gap:10px}
+.qs-new p{margin:0;font-size:13px;line-height:1.45;color:#4A3218}
+.ltiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.ltiles div{background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px 8px;text-align:center}
+.ltiles b{display:block;font-size:22px;font-weight:800;color:var(--brown-2);line-height:1.1}
+.ltiles small{font-size:11px;color:var(--muted);font-weight:600}
+.ltiles .hot{background:var(--brown);border-color:var(--brown)}
+.ltiles .hot b,.ltiles .hot small{color:#fff}
+.lbig{display:flex;flex-direction:column;align-items:flex-end;line-height:1}
+.lbig b{font-size:24px;font-weight:800;color:var(--brown-2)}
+.lbig b i{font-style:normal;font-size:14px;color:var(--muted);font-weight:700}
+.lbig small{font-size:11px;color:var(--muted);font-weight:600;margin-top:2px}
+.lbig.ready{color:var(--brown);align-items:center}
+.lbig.ready svg{width:22px;height:22px}
+.lbig.ready small{color:var(--brown);font-weight:800}
+.stamps .st{width:24px;height:24px}
+.sheet-card{background:linear-gradient(150deg,#FFF8EC 0%,#F6E2C0 100%);border:1px solid #EBCF9F;border-radius:18px;padding:6px 14px 12px;margin-bottom:12px}
+.sheet-count{margin:6px 0 0;font-size:15px;color:#4A3218;text-align:center}
+.sheet-count b{font-size:22px;color:var(--brown-2)}
+.sheet-count span{font-weight:800;color:var(--brown)}
+.scanner{position:fixed;inset:0;z-index:80;background:#140A00;color:#fff;display:flex;flex-direction:column;gap:14px;padding:calc(14px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom))}
+.sc-top{display:flex;align-items:center;justify-content:space-between}
+.sc-top b{font-size:18px}
+.sc-top .icon-btn{color:#fff;background:rgba(255,255,255,.12)}
+.sc-view{position:relative;flex:1;min-height:0;border-radius:20px;overflow:hidden;background:#000}
+.sc-view video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.sc-frame{position:absolute;left:50%;top:50%;width:62%;aspect-ratio:1;transform:translate(-50%,-50%);border:3px solid var(--orange);border-radius:22px;box-shadow:0 0 0 2000px rgba(0,0,0,.35)}
+.sc-help{margin:0;text-align:center;font-size:15px;line-height:1.45}
+.scanner .btn.ghost{background:rgba(255,255,255,.1);color:#fff;border-color:rgba(255,255,255,.25)}

@@ -6,7 +6,7 @@
 var LEGACY_KEY = 'sbs.data.v1', DRAFT_KEY = 'sbs.draft.v1';
 var CLOUD = !!(window.SBS_CONFIG && window.SBS_CONFIG.url && window.supabase && window.supabase.createClient);
 var KEY = CLOUD ? 'sbs.cloud.v1' : LEGACY_KEY;
-var VERSION = '2.9.5';
+var VERSION = '2.9.6';
 var SLOTS = ['5–6 pm', '6–7 pm', '7–8 pm', '8–9 pm', '9–10 pm', '10–11 pm'];
 var SOURCES = [['whatsapp', 'WhatsApp'], ['instagram', 'Instagram'], ['website', 'Website'], ['phone', 'Phone call'], ['market', 'Market'], ['other', 'Other']];
 var STATUS = { pending: 'To confirm', confirmed: 'Confirmed', ready: 'Ready', delivered: 'Delivered', cancelled: 'Cancelled' };
@@ -37,6 +37,7 @@ var I = {
   pin: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-12a7 7 0 0 1 14 0c0 5.8-7 12-7 12z"/><circle cx="12" cy="9" r="2.5"/></svg>',
   check: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg>',
   x: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+  qr: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M17 20h4v-3"/></svg>',
   gift: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13"/><path d="M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"/><path d="M7.5 8a2.5 2.5 0 0 1 0-5C10 3 12 8 12 8s2-5 4.5-5a2.5 2.5 0 0 1 0 5"/></svg>',
   paste: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="4" width="12" height="17" rx="2"/><path d="M9 4V3h6v1M9 10h6M9 14h4"/></svg>'
 };
@@ -607,7 +608,7 @@ function viewOrders() {
   var segs = [['pending', 'To confirm'], ['active', 'Confirmed'], ['done', 'Done']].map(function (s) {
     return '<button data-act="ordersTab" data-v="' + s[0] + '" aria-pressed="' + (tab === s[0]) + '">' + s[1] + ' <em>' + groups[s[0]].length + '</em></button>';
   }).join('');
-  return '<header class="top hero"><div class="top-inner"><div class="top-row"><img class="logo" src="logo.jpg" alt="" width="46" height="46"><div class="brand"><b>Savor by Sree</b><small>Orders · ' + esc(fmtDate(today(), true)) + (window.SBS_PREVIEW ? ' · preview with sample orders' : '') + '</small></div></div>' +
+  return '<header class="top hero"><div class="top-inner"><div class="top-row"><img class="logo" src="logo.jpg" alt="" width="46" height="46"><div class="brand"><b>Savor by Sree</b><small>Orders · ' + esc(fmtDate(today(), true)) + (window.SBS_PREVIEW ? ' · preview with sample orders' : '') + '</small></div><a class="stamp-go" href="#/loyalty" aria-label="Stamp cards">' + I.gift + '<span>Stamps</span></a></div>' +
     '<label class="search"><span class="sr">Search orders</span>' + I.search + '<input type="search" placeholder="Search name, phone or order no." value="' + esc(ui.q) + '" data-field="q"></label></div></header>' +
     '<main><div class="seg" role="group" aria-label="Order status">' + segs + '</div><div id="olist" style="display:flex;flex-direction:column;gap:12px">' + listHtml(list, tab, q) + '</div></main>' +
     '<a class="fab" href="#/new">' + I.plus + 'New order</a>' + tabsHtml('orders');
@@ -625,7 +626,7 @@ function orderCard(o) {
   else if (o.status === 'ready') actions = '<div class="btns"><button class="btn sm" data-act="status" data-v="delivered" data-id="' + o.id + '">' + (o.mode === 'delivery' ? 'Delivered' : 'Collected') + '</button></div>';
   return '<article class="card order-card st-' + o.status + '"><a class="body" href="#/order/' + o.id + '">' +
     '<div class="row">' + sourcePill(o.source) + '<span class="ref">' + esc(o.ref) + '</span><span class="total">' + esc(totalLabel(o)) + '</span></div>' +
-    '<div class="who"><span class="avatar" aria-hidden="true">' + esc((o.name || '?').trim().charAt(0).toUpperCase() || '?') + '</span><div class="name">' + esc(o.name || 'No name') + '</div></div><div class="items-line">' + esc(itemsSummary(o)) + '</div>' +
+    '<div class="who"><span class="avatar" aria-hidden="true">' + esc((o.name || '?').trim().charAt(0).toUpperCase() || '?') + '</span><div class="name">' + esc(o.name || 'No name') + '</div>' + stampBadge(o) + '</div><div class="items-line">' + esc(itemsSummary(o)) + '</div>' +
     '<div class="meta">' + I.cal + '<span>' + esc(fmtDate(o.date)) + (slotOf(o) ? ', ' + esc(slotOf(o)) : '') + '</span><span aria-hidden="true">·</span><span>' + (o.mode === 'delivery' ? 'Delivery' : 'Collection') + '</span>' +
     (o.status === 'ready' || o.status === 'cancelled' ? statusPill(o.status) : '') + '</div>' +
     (o.status !== 'cancelled' ? '<div class="money-line"><span>Total <b>' + esc(totalLabel(o)) + '</b></span><span>' + midLabel(o) + ' <b class="ok">' + money(collected(o)) + '</b></span><span>Pending <b class="' + (pendingAmt(o) > 0 ? 'due' : 'ok') + '">' + money(pendingAmt(o)) + '</b></span></div>' : '') +
@@ -1607,37 +1608,156 @@ function stampRow(c, big) {
   h += '<i class="st gift' + (cardReady(c) ? ' on' : '') + '">' + I.gift + '</i>';
   return '<div class="stamps' + (big ? ' big' : '') + '" role="img" aria-label="' + c.stamps + ' of ' + R.need + ' stamps' + (cardReady(c) ? ', free treat ready' : '') + '">' + h + '</div>';
 }
+function bigCount(c) { var R = lRules(); return cardReady(c) ? '<span class="lbig ready">' + I.gift + '<small>Treat ready</small></span>' : '<span class="lbig"><b>' + c.stamps + '<i>/' + R.need + '</i></b><small>stamps</small></span>'; }
 function cardState(c) { var R = lRules(); return cardReady(c) ? '<span class="pill p-ready">Treat ready</span>' : '<span class="lcount">' + c.stamps + '/' + R.need + '</span>'; }
 function cardMsg(c) {
   var R = lRules(), first = (c.name || '').trim().split(/\s+/)[0];
   return 'Hi ' + first + '! Here’s your Savor by Sree stamp card: ' + cardLink(c) + '\n\n' +
     (cardReady(c) ? 'Your card is full, so your next treat (up to ' + money(R.cap) + ') is on us!' : 'You have ' + c.stamps + ' of ' + R.need + ' stamps. After ' + R.need + ' stamps, your next treat (up to ' + money(R.cap) + ') is on us.') +
-    '\n\nSave the link to your home screen, or check anytime at savorbysree.com/stamps with your phone number.';
+    '\n\nShow the QR code on your card when you visit us to collect stamps. Save the link to your home screen, or check anytime at savorbysree.com/stamps with your phone number.';
 }
 function loyaltyNote(o) {
   var c = cardFor(o.phone);
-  if (!c) return '';
+  if (!c) return o.phone && o.status !== 'cancelled' ? '<div class="card lnote none"><span class="ml-ic">' + I.gift + '</span><span class="grow"><b>No stamp card yet</b><small>Ask if they’d like one</small></span><button class="btn sm" data-act="lFromOrder" data-id="' + o.id + '">Create card</button></div>' : '';
   return '<a class="card lnote' + (cardReady(c) ? ' ready' : '') + '" href="#/card/' + c.id + '"><span class="ml-ic">' + I.gift + '</span><span class="grow"><b>' + (cardReady(c) ? 'Free treat ready' : 'Stamp card ' + c.stamps + '/' + lRules().need) + '</b><small>' + (cardReady(c) ? 'Their card is full: a treat up to ' + money(lRules().cap) + ' is on us' : (c.history.some(function (h) { return h.k === 'stamp' && h.ref === o.ref; }) ? 'This order got a stamp' : 'A stamp is added when you finish this order' + (orderTotal(o) < lRules().min ? ' (orders from ' + money(lRules().min) + ')' : ''))) + '</small></span></a>';
+}
+function makeCard(name, phone, st, fromOrder) {
+  var c = { id: newId(), token: newToken(), name: name, phone: phone, hasPin: false, stamps: st, rewards: 0, history: [], createdAt: new Date().toISOString() };
+  c.history.unshift(stampEvt('join')); for (var i = 0; i < st; i++) c.history.unshift(stampEvt('stamp', i === 0 && fromOrder ? { ref: fromOrder } : null));
+  if (window.SBS_PREVIEW) c.sample = true;
+  return saveCard(c, true) ? c : null;
+}
+/* opens WhatsApp straight away with the card link; the sheet is a backup if the phone blocks it */
+function sendCardLink(c, isNew) {
+  var first = c.name.split(' ')[0], wa = waUrl(c.phone, cardMsg(c)), opened = false;
+  try { var win = window.open(wa, '_blank'); if (win) { try { win.opener = null; } catch (e2) {} opened = true; } } catch (e) {}
+  if (isNew) toast(first + '’s card is made' + (c.stamps ? ' with ' + c.stamps + ' stamp' + (c.stamps > 1 ? 's' : '') : ''));
+  modal({ title: isNew ? 'Card created' : 'Send card link', text: opened ? 'WhatsApp is open with ' + first + '’s card link. Just press Send.' : 'Send ' + first + ' their card link so they can see their stamps anytime.',
+    buttons: [{ label: opened ? 'WhatsApp didn’t open? Send it' : 'Send on WhatsApp', href: wa, icon: I.wa, kind: opened ? 'ghost' : '' }, { label: 'Done', kind: opened ? '' : 'ghost' }] });
 }
 function rulesLine() { var R = lRules(); return 'Collect ' + R.need + ' stamps, the next treat is on us (up to ' + money(R.cap) + '). Website and WhatsApp orders of ' + money(R.min) + ' or more get a stamp when you mark them delivered or collected.'; }
 
+function stampBadge(o) {
+  if (!o.phone || o.status === 'cancelled') return '';
+  var c = cardFor(o.phone), R = lRules();
+  if (!c) return '<span class="sbadge none">No card</span>';
+  return cardReady(c) ? '<span class="sbadge ready">' + I.gift + 'Treat ready</span>' : '<span class="sbadge">' + I.gift + c.stamps + '/' + R.need + '</span>';
+}
+function cardByToken(t) { for (var i = 0; i < db.cards.length; i++) if (db.cards[i].token === t) return db.cards[i]; return null; }
+/* QR on the customer's card: their card link, or "SBS:<phone>" when they opened it by phone number */
+function cardFromCode(txt) {
+  txt = String(txt || '').trim();
+  var m = /stamps\/?#([0-9a-f]{24,64})/i.exec(txt) || /^([0-9a-f]{32})$/i.exec(txt);
+  if (m) return cardByToken(m[1].toLowerCase());
+  m = /^SBS:(\d{9,15})$/i.exec(txt);
+  if (m) return cardFor(m[1]);
+  return undefined;   /* not one of our codes */
+}
+/* After a scan: one big sheet with the card and the next step */
+function stampSheet(c) {
+  var R = lRules(), full = cardReady(c);
+  modal({ title: c.name, html: '<div class="sheet-card">' + stampRow(c, true) + '<p class="sheet-count"><b>' + c.stamps + '</b> of ' + R.need + ' stamps' + (full ? ' · <span>free treat ready</span>' : '') + '</p></div>',
+    buttons: [full ? { label: 'Give free treat', icon: I.gift, fn: function () { setTimeout(function () { ACT.lRedeem({ dataset: { id: c.id } }); }, 0); } }
+                    : { label: 'Add a stamp', icon: I.plus, fn: function () { var m = addStamp(c); if (m) { toast(c.name.split(' ')[0] + ': ' + m); rerender(); } } },
+              { label: 'Open their card', kind: 'ghost', fn: function () { go('#/card/' + c.id); } },
+              { label: 'Close', kind: 'ghost' }] });
+}
+var scan = null;
+function closeScanner() {
+  if (!scan) return;
+  scan.stop = true;
+  if (scan.stream) scan.stream.getTracks().forEach(function (t) { t.stop(); });
+  if (scan.el && scan.el.parentNode) scan.el.parentNode.removeChild(scan.el);
+  scan = null;
+}
+function scanFound(txt) {
+  var c = cardFromCode(txt);
+  if (c === undefined) { if (scan) scan.msg('That isn’t a Savor stamp card. Try again.'); return false; }
+  closeScanner();
+  if (!c) { toast('Card not found. It may have been deleted.'); return true; }
+  if (navigator.vibrate) try { navigator.vibrate(60); } catch (e) {}
+  stampSheet(c); return true;
+}
+window.SBS_scanText = scanFound;   /* also lets the preview be tested without a camera */
+function openScanner() {
+  closeScanner();
+  var el = document.createElement('div');
+  el.className = 'scanner'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Scan a stamp card');
+  el.innerHTML = '<div class="sc-top"><b>Scan a stamp card</b><button class="icon-btn" data-sc="x" aria-label="Close">' + I.x + '</button></div>' +
+    '<div class="sc-view"><video playsinline muted autoplay></video><div class="sc-frame" aria-hidden="true"></div></div>' +
+    '<p class="sc-help" aria-live="polite">Point the camera at the QR code on the customer’s phone.</p>' +
+    '<button class="btn ghost block" data-sc="x">Cancel</button>';
+  document.body.appendChild(el);
+  scan = { el: el, stop: false, msg: function (t) { var h = el.querySelector('.sc-help'); if (h) h.textContent = t; } };
+  el.addEventListener('click', function (e) { if (e.target.closest('[data-sc="x"]')) closeScanner(); });
+  var video = el.querySelector('video'), me = scan;
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { scan.msg('This phone can’t use the camera here. Open the app in Chrome, or type their number instead.'); return; }
+  navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false }).then(function (stream) {
+    if (me.stop) { stream.getTracks().forEach(function (t) { t.stop(); }); return; }
+    me.stream = stream; video.srcObject = stream; var pl = video.play(); if (pl && pl.catch) pl.catch(function () {});
+    var det = null; try { if ('BarcodeDetector' in window) det = new window.BarcodeDetector({ formats: ['qr_code'] }); } catch (e) { det = null; }
+    var cv = document.createElement('canvas'), cx = cv.getContext('2d', { willReadFrequently: true });
+    function tick() {
+      if (me.stop) return;
+      if (video.readyState < 2 || !video.videoWidth) return setTimeout(tick, 150);
+      if (det) {
+        det.detect(video).then(function (r) { if (r && r.length && scanFound(r[0].rawValue)) return; setTimeout(tick, 200); }, function () { det = null; setTimeout(tick, 150); });
+        return;
+      }
+      if (!window.jsQR) { loadScript('jsqr.js', function () { setTimeout(tick, 50); }, function () { me.msg('Couldn’t start the scanner. Check your internet and try again.'); }); return; }
+      var w = Math.min(640, video.videoWidth), h = Math.round(video.videoHeight * w / video.videoWidth);
+      cv.width = w; cv.height = h; cx.drawImage(video, 0, 0, w, h);
+      var code = window.jsQR(cx.getImageData(0, 0, w, h).data, w, h, { inversionAttempts: 'dontInvert' });
+      if (code && code.data && scanFound(code.data)) return;
+      setTimeout(tick, 180);
+    }
+    tick();
+  }, function (err) {
+    me.msg(err && err.name === 'NotAllowedError' ? 'Camera blocked. Allow the camera for this app in your phone’s settings, then try again.' : 'Couldn’t open the camera. Type their number instead.');
+  });
+}
+function loadScript(src, ok, bad) {
+  if (loadScript[src]) { loadScript[src].push([ok, bad]); return; }
+  loadScript[src] = [[ok, bad]];
+  var sc = document.createElement('script'); sc.src = src; sc.async = true;
+  sc.onload = function () { var l = loadScript[src]; loadScript[src] = null; l.forEach(function (f) { f[0](); }); };
+  sc.onerror = function () { var l = loadScript[src]; loadScript[src] = null; l.forEach(function (f) { if (f[1]) f[1](); }); };
+  document.head.appendChild(sc);
+}
+/* Quick stamp: type a number -> stamp an existing card, or make a new card with 1 stamp (and WhatsApp the link) */
+function quickOut() {
+  var R = lRules(), d = String(ui.qs || '').replace(/\D/g, '');
+  if (d.length < 9) return '<p class="qs-hint">Existing customer: they get a stamp. New customer: they get a card with their first stamp, and WhatsApp opens with their link.</p>';
+  var c = cardFor(ui.qs);
+  if (c) return '<div class="qs-hit"><div class="grow"><b>' + esc(c.name) + '</b>' + stampRow(c) + '</div>' + (cardReady(c)
+      ? '<button class="btn" data-act="lRedeem" data-id="' + c.id + '">' + I.gift + 'Give treat</button>'
+      : '<button class="btn" data-act="qsStamp" data-id="' + c.id + '">' + I.plus + 'Stamp ' + (c.stamps + 1) + '/' + R.need + '</button>') + '</div>';
+  return '<div class="qs-new"><p><b>New customer.</b> Ask: “Can we keep your name and number for your stamp card?”</p>' +
+    '<input class="input" id="qsName" data-field="qsn" placeholder="Their name" autocomplete="off" value="' + esc(ui.qsn || '') + '">' +
+    '<button class="btn block" data-act="qsNew">' + I.wa + 'Create card with 1 stamp</button></div>';
+}
+function quickReset() { ui.qs = ''; ui.qsn = ''; rerender(); setTimeout(function () { var f = $('#qsPhone'); if (f) f.focus(); }, 30); }
 function viewLoyalty() {
   var q = (ui.lq || '').trim().toLowerCase(), qd = q.replace(/\D/g, '');
   var list = db.cards.filter(function (c) { return !q || (c.name || '').toLowerCase().indexOf(q) >= 0 || (qd.length >= 3 && (c.phone.indexOf(qd) >= 0 || c.phone.indexOf(normPhone(qd)) >= 0)); })
     .sort(function (a, b) { return (cardReady(b) - cardReady(a)) || ((b.history[0] || {}).at || b.createdAt || '').localeCompare((a.history[0] || {}).at || a.createdAt || ''); });
-  var ready = db.cards.filter(cardReady).length;
+  var ready = db.cards.filter(cardReady).length, mon = today().slice(0, 7), stampsMonth = 0;
+  db.cards.forEach(function (c) { c.history.forEach(function (h) { if (String(h.at).slice(0, 7) === mon && h.k === 'stamp') stampsMonth++; }); });
   var setup = CLOUD && net.cardsReady === false ? '<section class="card warn-card"><b>One-time setup needed</b><p>Stamp cards need a new table in Supabase. Open Supabase › SQL Editor, paste the file <b>supabase-stamp-cards.sql</b> from the app’s GitHub, and press Run. Then come back and tap Refresh.</p><button class="btn sm ghost" data-act="refresh">Refresh</button></section>' : '';
   var rows = list.map(function (c) {
     return '<article class="card lrow"><a href="#/card/' + c.id + '" class="grow"><span class="nm">' + esc(c.name) + (c.hasPin ? ' <small class="lpin">PIN</small>' : '') + '</span><small>' + esc(showPhone(c.phone)) + '</small>' + stampRow(c) + '</a>' +
-      '<div class="lside">' + cardState(c) + (cardReady(c) ? '<button class="btn sm" data-act="lRedeem" data-id="' + c.id + '">Give treat</button>' : '<button class="btn sm" data-act="lStamp" data-id="' + c.id + '" aria-label="Add a stamp for ' + esc(c.name) + '">' + I.plus + 'Stamp</button>') + '</div></article>';
+      '<div class="lside">' + bigCount(c) + (cardReady(c) ? '<button class="btn sm" data-act="lRedeem" data-id="' + c.id + '">Give treat</button>' : '<button class="btn sm" data-act="lStamp" data-id="' + c.id + '" aria-label="Add a stamp for ' + esc(c.name) + '">' + I.plus + 'Stamp</button>') + '</div></article>';
   }).join('');
   return topBack('Stamp cards', 'More', '<a class="btn sm" href="#/card/new" data-act="lNew">' + I.plus + 'Customer</a>') +
     '<main>' + setup +
-    '<section class="card lrules"><p>' + esc(rulesLine()) + '</p><button class="btn sm ghost" data-act="lRules">Change rules</button></section>' +
-    '<label class="search"><span class="sr">Search stamp cards</span>' + I.search + '<input type="search" placeholder="Search name or phone" value="' + esc(ui.lq || '') + '" data-field="lq"></label>' +
-    '<div id="llist"><div class="section-title">Customers <small>' + db.cards.length + (ready ? ' · ' + ready + ' treat' + (ready > 1 ? 's' : '') + ' ready' : '') + '</small></div>' +
-    (rows || '<div class="card" style="font-size:14px;color:var(--muted)">' + (q ? 'No card for “' + esc(ui.lq) + '”. Tap + Customer to add one.' : 'No stamp cards yet. Tap + Customer to add the first one.') + '</div>') +
-    '</div></main>' + tabsHtml('more');
+    '<section class="card quick"><div class="qs-head"><label for="qsPhone">Quick stamp</label><button class="btn sm ghost" data-act="lScan">' + I.qr + 'Scan QR</button></div>' +
+      '<input class="input qs-phone" id="qsPhone" type="tel" inputmode="tel" autocomplete="off" placeholder="Customer’s mobile number" data-field="qs" value="' + esc(ui.qs || '') + '">' +
+      '<div id="qsOut">' + quickOut() + '</div></section>' +
+    '<div class="ltiles"><div><b>' + db.cards.length + '</b><small>customers</small></div><div><b>' + stampsMonth + '</b><small>stamps in ' + MONTH_NAMES[+mon.slice(5) - 1] + '</small></div><div' + (ready ? ' class="hot"' : '') + '><b>' + ready + '</b><small>treat' + (ready === 1 ? '' : 's') + ' ready</small></div></div>' +
+    '<label class="search lsearch"><span class="sr">Search stamp cards</span>' + I.search + '<input type="search" placeholder="Search name or phone" value="' + esc(ui.lq || '') + '" data-field="lq"></label>' +
+    '<div id="llist"><div class="section-title">Customers <small>' + db.cards.length + '</small></div>' +
+    (rows || '<div class="card" style="font-size:14px;color:var(--muted)">' + (q ? 'No card for “' + esc(ui.lq) + '”.' : 'No stamp cards yet. Type a number in Quick stamp to add the first one.') + '</div>') +
+    '</div><section class="card lrules"><p>' + esc(rulesLine()) + '</p><button class="btn sm ghost" data-act="lRules">Change rules</button></section></main>' + tabsHtml('more');
 }
 function viewCard(id) {
   var c = byId(db.cards, id);
@@ -1688,6 +1808,23 @@ function viewCardEdit(id) {
 }
 
 var LOYAL_ACT = {
+  lScan: function () { openScanner(); },
+  qsStamp: function (el) {
+    var c = byId(db.cards, el.dataset.id); if (!c) return;
+    var m = addStamp(c); if (!m) return;
+    toast(c.name.split(' ')[0] + ': ' + m); quickReset();
+  },
+  qsNew: function () {
+    var name = String(ui.qsn || '').trim().replace(/\s+/g, ' '), phone = normPhone(ui.qs);
+    if (!name) { toast('Add their name'); var f = $('#qsName'); if (f) f.focus(); return; }
+    var c = makeCard(name, phone, 1, ''); if (!c) return;
+    sendCardLink(c, true); quickReset();
+  },
+  lFromOrder: function (el) {
+    var o = byId(db.orders, el.dataset.id); if (!o) return;
+    ui.cDraft = null; ui.cPrefill = { name: o.name || '', phone: o.phone || '', stamps: o.status === 'delivered' && orderTotal(o) >= lRules().min ? 1 : 0, fromOrder: o.status === 'delivered' ? o.ref : '' };
+    go('#/card/new');
+  },
   lNew: function () { ui.cDraft = null; },
   lPick: function (el) { if (!ui.cDraft) return; ui.cDraft.name = el.dataset.n; ui.cDraft.phone = el.dataset.p; if (!(+ui.cDraft.stamps)) ui.cDraft.stamps = 1; rerender(); },
   lStamp: function (el) {
@@ -1740,12 +1877,9 @@ var LOYAL_ACT = {
       ui.cDraft = null; back('#/card/' + c.id); toast('Saved');
       return;
     }
-    c = { id: newId(), token: newToken(), name: name, phone: phone, hasPin: false, stamps: st, rewards: 0, history: [], createdAt: new Date().toISOString() };
-    c.history.unshift(stampEvt('join')); for (var i = 0; i < st; i++) c.history.unshift(stampEvt('stamp'));
-    if (window.SBS_PREVIEW) c.sample = true;
-    if (!saveCard(c, true)) return;
+    c = makeCard(name, phone, st, v.fromOrder); if (!c) return;
     ui.cDraft = null; go('#/card/' + c.id, true);
-    modal({ title: 'Card created', text: 'Send ' + name.split(' ')[0] + ' their card link so they can see their stamps anytime.', buttons: [{ label: 'Send on WhatsApp', href: waUrl(phone, cardMsg(c)), icon: I.wa }, { label: 'Later', kind: 'ghost' }] });
+    sendCardLink(c, true);
   },
   lDelete: function (el) {
     var c = byId(db.cards, el.dataset.id); if (!c) return;
@@ -2314,6 +2448,8 @@ document.addEventListener('click', function (e) {
 });
 document.addEventListener('input', function (e) {
   var t = e.target;
+  if (t.dataset.field === 'qs') { ui.qs = t.value; var qo = $('#qsOut'); if (qo) qo.innerHTML = quickOut(); return; }
+  if (t.dataset.field === 'qsn') { ui.qsn = t.value; return; }
   if (t.dataset.field === 'lq') {
     ui.lq = t.value;
     var tl = document.createElement('div'); tl.innerHTML = viewLoyalty();
